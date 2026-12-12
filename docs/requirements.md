@@ -1,27 +1,32 @@
 # 需求追踪与勘误转录
 
-本文档转录课程要求原始材料（两张勘误截图、`大作业matlab.zip` 内说明与代码），给出编号、勘误口径与验收映射。原始图片与压缩包在 `docs/requirement/` 中只读保留，SHA-256 见 `data/reference/manifest.json`。
+本文档转录课程要求原始材料（完整课件 `大作业 要求 261112.pdf`、两张勘误截图、`大作业matlab.zip` 内说明与代码），给出编号、勘误口径与验收映射。原始 PDF、图片与压缩包在 `docs/requirement/` 中只读保留，SHA-256 见 `data/reference/manifest.json`。
 
 ## 1. 原始要求转录
 
-### 1.1 CMA 部分勘误（微信图片_20261114013336_212_2.jpg）
+### 1.0 完整课程大作业课件（`大作业 要求 261112.pdf`，共 9 页）
 
-> 对大作业 CMA 部分内容进行勘误，**不用计算误码率，而是计算 EVM**。
+- **第 1–6 页（理论背景）**：光纤通信系统（发端波束整形/预均衡/预加重 → 光纤色散/衰减/非线性 → 收端时钟恢复/均衡/CMA）；色散引发脉冲展宽与码间干扰（ISI）；信道均衡（频域奈奎斯特第一准则 vs 时域无 ISI 冲激响应）；时域线性卷积均衡 $O(n^2)$ 与频域重叠保留（OLS）均衡 $O(n\log n)$ 复杂度对比；恒模算法 CMA 代价函数 $J(w(n)) = E[(|\tilde{x}(n)|^2 - R_2)^2]$ 与梯度迭代推导。
+- **第 7–9 页（任务书与评分细则）**：与下方勘误后口径一致（该 PDF 已包含勘误后的 EVM 指标、8+8 bit 位宽及 32/64 点进阶要求）。
 
-截图所含课件页（课程大作业·基础任务：基于 Matlab 的光纤通信信号处理与 CMA 算法实现，占 80%）要点转录：
+### 1.1 基础任务与 CMA 勘误（`大作业 要求 261112.pdf` 第 7 页 / `微信图片_20261114013336_212_2.jpg`）
+
+> 勘误：对大作业 CMA 部分内容进行勘误，**不用计算误码率，而是计算 EVM**。
+
+完整任务书（基础任务：基于 Matlab 的光纤通信信号处理与 CMA 算法实现，占 80%）原文转录：
 
 - 功能要求：
-  1. 根据模块并行计算设计方法，编写 MATLAB 函数实现 32 点及 128 点的 FFT 算法。
-  2. 基于自主编写的 FFT 函数，完成：超数据流的快速卷积（FFT —— 频域相乘 —— IFFT），要求输入信号与滤波器可由使用者指定。
-  3. 针对上述频域模块完成 CMA 均衡器（利用快速卷积完成 CMA 中的梯度更新子），QAM 信号的产生与解调部分代码会给出；修改 CMA 的抽头长度，分析抽头长度对于均衡效果的影响。
+  1. 模拟硬件并行计算设计方法，编写 MATLAB 函数实现 32 点及 128 点的 FFT 算法。
+  2. 基于自主实现的 FFT 函数，完成：短数据流的快速卷积（FFT→频域相乘→IFFT），实现“重叠相加法”与“重叠保留法”，处理长输入序列与短卷积核的卷积场景。
+  3. 基于上述模块实现 CMA 均衡器：利用快速卷积实现 CMA 中的滤波操作，完成 4QAM 信号的均衡与解调（部分代码会给出）。修改 CMA 的抽头长度，分析抽头长度对于均衡效果的影响。
 - 设计约束：
   1. 不允许直接调用 MATLAB 内置的 `fft`、`ifft` 等相关函数。
   2. 手动实现旋转因子的计算与优化（利用对称性和周期性）。
 - 验证要求：
-  1. 完成基 2 FFT 的正确性验证。
+  1. 不同点数 FFT 的正确性验证。
   2. 快速卷积与直接卷积的结果对比。
-  3. 重叠相加、保留法的正确性验证。
-  4. CMA 均衡前后的信号质量对比（星座图，计算 EVM），不同抽头长度的影响。
+  3. 重叠相加 / 保留法的正确性验证。
+  4. CMA 均衡前后的信号质量对比（星座图、计算 EVM），不同抽头长度的影响。
 
 ### 1.2 Verilog FFT 部分补充说明与勘误（微信图片_20261114013341_213_2.jpg）
 
@@ -76,9 +81,9 @@
 | --- | --- | --- | --- | --- |
 | B01 | MATLAB 32/128 点 FFT，模拟硬件并行结构 | `matlab/+dspcma/fft/my_fft.m`、`fft_stage_map.m` | `matlab/tests/test_fft.m`（对照手写 O(N²) DFT） | `results/<run_id>/metrics_*.json`、`docs/validation.md` |
 | B02 | 手写旋转因子计算与对称/周期优化 | `matlab/+dspcma/fft/twiddle_table.m` | `matlab/tests/test_twiddle.m`（全索引、象限、特殊角） | 同上；`docs/architecture.md` 记录基础角调用次数 |
-| B03 | 自编 FFT 完成快速卷积（用户指定信号/滤波器） | `matlab/+dspcma/convolution/ola_conv.m`、`ols_conv.m`、`conv_demo.m` | `matlab/tests/test_convolution.m`（与 `conv_direct.m` 对照） | 同上 |
-| B04 | 重叠相加与重叠保留 | 同上 `ola_conv.m`、`ols_conv.m` | 边界用例：非整块、尾部、单点、复数、长滤波器 | 同上 |
-| B05 | 双偏振 4QAM 频域 CMA | `matlab/+dspcma/equalizer/cma_freq_run.m`（时域基线 `cma_time_run.m`） | `matlab/tests/test_cma_kernel.m`（短程与时域基线一致） | `results/<run_id>/` 星座图、收敛曲线、DD-EVM |
+| B03 | 自编 FFT 完成短数据流快速卷积（FFT→频域相乘→IFFT） | `matlab/+dspcma/+convolution/fast_conv.m`、`conv_demo.m` | `matlab/tests/test_convolution.m`（与 `conv_direct.m` 对照） | 同上 |
+| B04 | 重叠相加与重叠保留（长输入序列与短卷积核） | `matlab/+dspcma/+convolution/ola_conv.m`、`ols_conv.m` | 边界用例：非整块、尾部、单点、复数、长滤波器 | 同上 |
+| B05 | 双偏振 4QAM 频域 CMA 均衡与解调 | `matlab/+dspcma/+equalizer/cma_freq_run.m`、`+metrics/demod_4qam.m`（时域基线 `cma_time_run.m`） | `matlab/tests/test_cma_kernel.m`、`test_evm.m`（短程与时域基线一致 + 4QAM 解调/DD-EVM） | `results/<run_id>/` 星座图、收敛曲线、DD-EVM |
 | B06 | 修改抽头长度分析影响 | `matlab/+dspcma/equalizer/run_tap_sweep.m`（17/33/65） | 同一数据/步长/更新周期/评估口径 | `results/<run_id>/metrics_tapsweep.json`、报告表格 |
 | H01 | Verilog 32/64 点全并行 FFT | `rtl/fft/fft32_top.v`、`fft64_top.v`、`rtl/fft/fft_radix2_core.v` | `rtl/tb/tb_fft32.v`、`tb_fft64.v`（xsim/Verilator） | `results/<run_id>/verilator_*.log`、Vivado 仿真日志 |
 | H02 | 每分量实虚各 8 bit | 顶层 512/1024 bit 总线切片 | 位宽断言与定点向量逐位对照 | 向量清单 `rtl/tb/vectors/manifest.json` |
