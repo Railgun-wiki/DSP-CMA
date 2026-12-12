@@ -31,7 +31,7 @@ module tb_dsp_mult3;
         errors = 0;
         e0 = 0; e1 = 0; e2 = 0;
         rst = 1; en = 0; a = 0; b = 0;
-        repeat (3) @(negedge clk);
+        repeat (12) @(negedge clk); // >100ns, 越过 Xilinx UNISIM glbl.GSR 全局复位
         rst = 0;
         @(negedge clk);
 

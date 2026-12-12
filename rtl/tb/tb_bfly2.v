@@ -92,7 +92,7 @@ module tb_bfly2;
         errors = 0;
         rst = 1; en = 0;
         a_re = 256; a_im = 256; b_re = 512; b_im = 0;
-        repeat (3) @(negedge clk);
+        repeat (12) @(negedge clk); // >100ns, 越过 Xilinx UNISIM glbl.GSR 全局复位
         rst = 0; en = 1;
         @(negedge clk);
 

@@ -217,7 +217,7 @@ module tb_fft32;
         if (!$value$plusargs("vectors=%s", vdir))
             vdir = "rtl/tb/vectors";
         rst = 1; in_valid = 0; din = 0;
-        repeat (4) @(negedge clk);
+        repeat (12) @(negedge clk); // >100ns, 越过 Xilinx UNISIM glbl.GSR 全局复位
         rst = 0;
         @(negedge clk);
 
