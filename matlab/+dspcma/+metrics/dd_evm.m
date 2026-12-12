@@ -15,11 +15,12 @@ function res = dd_evm(z, cal, ideal)
 %   res.evm_pct -- 百分数。
 %   res.evm_db  -- dB（evm=0 时为 -Inf）。
 %   res.s       -- 校准后样本。
-%   res.r       -- 判决参考点（理想星座点）。
+%   res.r       -- 判决参考点（理想 4QAM 星座点）。
+%   res.bits    -- 4QAM Gray 硬判决解调比特流（2*N，仅解调演示，不计 BER）。
 %   res.n       -- 有效样本数。
 
 if nargin < 3
-    ideal = [1+1j; 1-1j; -1+1j; -1-1j];
+    ideal = [1+1j; 1-1j; -1+1j; -1-1j]; %#ok<NASGU>
 end
 if ~isfield(cal, 'phase') || ~isfield(cal, 'gain')
     error('DSPCMA:metrics:badCal', 'cal 必须来自 calibrate_4qam（含 phase/gain）');
@@ -32,8 +33,8 @@ if any(~isfinite(z))
     error('DSPCMA:metrics:notFinite', 'z 含 NaN/Inf');
 end
 s = z * exp(-1j * cal.phase) / cal.gain;
-% 4QAM 判决: 最近理想点 = sign(Re) + 1j*sign(Im)（确定性，无平局歧义）
-r = sign(real(s)) + 1j * sign(imag(s));
+% 4QAM 硬判决解调: 确定性映射到理想星座点与 Gray 比特流
+[r, bits] = dspcma.metrics.demod_4qam(s);
 res.evmm = dspcma.metrics.evm_rms(s, r);
 res.evm_pct = 100 * res.evmm;
 if res.evmm == 0
@@ -43,5 +44,6 @@ else
 end
 res.s = s;
 res.r = r;
+res.bits = bits;
 res.n = numel(z);
 end

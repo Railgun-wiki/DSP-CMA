@@ -96,8 +96,9 @@ summary.blocked = struct('vivado', 'BLOCKED: 本机无 Vivado, 仿真/Implementa
 summary.not_run = struct('octave', 'NOT_RUN: 本机无 Octave');
 dspcma.io.save_json(fullfile(out_dir, 'summary.json'), summary);
 fprintf('== 完成: 测试 %d/%d, 定点导出 %d ==\n', ts.n_pass, ts.n_total, fp_ok);
-fprintf('== 门槛: %d/5 PASS (Vivado=BLOCKED, Octave=NOT_RUN) ==\n', ...
-    sum(structfun(@(v) islogical(v) & v, gates)));
+n_gates = numel(fieldnames(gates));
+fprintf('== 门槛: %d/%d PASS (Vivado=BLOCKED, Octave=NOT_RUN) ==\n', ...
+    sum(structfun(@(v) islogical(v) & v, gates)), n_gates);
 fprintf('== 结果目录: %s ==\n', out_dir);
 if ~summary.gates_all_pass
     fn = fieldnames(gates);

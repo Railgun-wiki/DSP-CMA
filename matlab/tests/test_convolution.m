@@ -96,10 +96,36 @@ err_ok = check_err(@() dspcma.convolution.ola_conv(x, h, 60));
 err_ok = err_ok && check_err(@() dspcma.convolution.ols_conv(x, h, 64, 50));
 add('非法N/违反约束报错', err_ok, 'DSPCMA:conv:badN');
 
+% ---- 短数据流单块快速卷积 fast_conv（FFT -> 频域相乘 -> IFFT） ----
+short_cases = {16, 5; 32, 17; 64, 33; 1, 1; 10, 33};
+for c = 1:size(short_cases, 1)
+    Lx = short_cases{c, 1}; Lh = short_cases{c, 2};
+    xs = randn(Lx, 1) + 1j * randn(Lx, 1);
+    hs = randn(Lh, 1) + 1j * randn(Lh, 1);
+    yd = dspcma.convolution.conv_direct(xs, hs);
+    [yf, Nf] = dspcma.convolution.fast_conv(xs, hs);
+    ok = (numel(yf) == numel(yd)) && (dspcma.metrics.rel_l2(yf, yd) <= thresh);
+    add(sprintf('短流fast_conv %dx%d (N=%d)', Lx, Lh, Nf), ok, ...
+        sprintf('len=%d/%d err=%.1e', numel(yf), numel(yd), dspcma.metrics.rel_l2(yf, yd)));
+end
+% 显式 N 与非法 N/空输入检查
+[yf2, Nf2] = dspcma.convolution.fast_conv(randn(20, 1), randn(11, 1), 64);
+yd2 = dspcma.convolution.conv_direct(randn(20, 1), randn(11, 1)); %#ok<NASGU>
+xs_r = randn(20, 1); hs_r = randn(11, 1);
+[yf2, Nf2] = dspcma.convolution.fast_conv(xs_r, hs_r, 64);
+yd2 = dspcma.convolution.conv_direct(xs_r, hs_r);
+add('fast_conv 实数+显式N=64', ...
+    Nf2 == 64 && numel(yf2) == numel(yd2) && dspcma.metrics.rel_l2(yf2, yd2) <= thresh, ...
+    sprintf('err=%.1e', dspcma.metrics.rel_l2(yf2, yd2)));
+fc_err_ok = check_err(@() dspcma.convolution.fast_conv([], h)) ...
+    && check_err(@() dspcma.convolution.fast_conv(xs_r, hs_r, 16)) ...
+    && check_err(@() dspcma.convolution.fast_conv(xs_r, hs_r, 30));
+add('fast_conv 非法参数报错', fc_err_ok, 'DSPCMA:conv:*');
+
 % ---- 演示入口可用（信号与滤波器由使用者指定） ----
 stats = dspcma.convolution.conv_demo(x, h, 128);
-add('conv_demo 指标', stats.err_ols <= thresh && stats.err_ola <= thresh, ...
-    sprintf('errO=%.1e errS=%.1e', stats.err_ola, stats.err_ols));
+add('conv_demo 指标', stats.err_fast <= thresh && stats.err_ols <= thresh && stats.err_ola <= thresh, ...
+    sprintf('errF=%.1e errO=%.1e errS=%.1e', stats.err_fast, stats.err_ola, stats.err_ols));
 
     function ok = check_err(fn)
         ok = false;
