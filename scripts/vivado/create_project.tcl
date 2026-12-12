@@ -5,7 +5,7 @@
 source scripts/vivado/common.tcl
 check_repo_root
 
-set PROJ_DIR "build/vivado"
+set PROJ_DIR [file join build vivado]
 file mkdir $PROJ_DIR
 if {[file exists [file join $PROJ_DIR dspcma.xpr]]} {
     puts "工程已存在, 跳过创建"
@@ -14,16 +14,20 @@ if {[file exists [file join $PROJ_DIR dspcma.xpr]]} {
     foreach f $SYNTH_SOURCES {
         add_files -fileset sources_1 $f
     }
+    set inc_norm {}
     foreach d $INCLUDE_DIRS {
-        set_property include_dirs [concat [get_property include_dirs [current_fileset]] [list [file normalize $d]]] [current_fileset]
+        lappend inc_norm [file normalize $d]
     }
-    foreach f $SIM_SOURCES {
+    set_property include_dirs $inc_norm [get_filesets sources_1]
+    set_property include_dirs $inc_norm [get_filesets sim_1]
+    foreach f $SIM_TB_SOURCES {
         add_files -fileset sim_1 $f
     }
-    # 仿真顶层与文件集: 乘法器用行为模型 (rtl/sim), 不含综合版原语文件
-    set_property top tb_fft32 [current_fileset -simset]
-    set_property -name {xsim.simulate.runtime} -value {-all} -objects [current_fileset -simset]
+    # 仿真仅启动到 0ns, 由 run_sim.tcl 显式 run -all 避免重复执行
+    set_property top tb_fft32 [get_filesets sim_1]
+    set_property -name {xsim.simulate.runtime} -value {0ns} -objects [get_filesets sim_1]
     update_compile_order -fileset sources_1
     update_compile_order -fileset sim_1
+    close_project
     puts "工程创建完成: $PROJ_DIR/dspcma.xpr (器件 $DEVICE)"
 }

@@ -9,8 +9,8 @@ VIVADO=${VIVADO:-vivado}
 TOPS=${@:-"fft32_top fft64_top"}
 
 echo "== Vivado 行为仿真 =="
-for tb in tb32 tb64 mult bfly; do
-    "$VIVADO" -mode batch -source scripts/vivado/run_sim.tcl -tclargs $tb || exit 1
+for tb in mult bfly tb32 tb64; do
+    "$VIVADO" -mode batch -nojournal -source scripts/vivado/run_sim.tcl -tclargs $tb || exit 1
 done
 
 for top in $TOPS; do

@@ -16,13 +16,11 @@ set SYNTH_SOURCES {
 }
 set INCLUDE_DIRS { rtl/fft }
 
-# 仿真文件集: testbench + 行为乘法模型 (替代综合版原语包装, 同名模块)
-set SIM_SOURCES {
-    rtl/sim/dsp_mult3_sim.v
-    rtl/common/bfly2.v
-    rtl/fft/fft_radix2_core.v
-    rtl/fft/fft32_top.v
-    rtl/fft/fft64_top.v
+# 仿真附加源清单: 仅放 testbench。
+# Vivado sim_1 会自动继承 sources_1 (含 rtl/common/dsp_mult3.v 的真实
+# DSP48E2 原语, 由 Vivado 内置 unisims_ver 库仿真), 不重复加入 RTL 源码,
+# 也不加入 rtl/sim/dsp_mult3_sim.v (避免 VRFC 10-2063 模块重复定义)。
+set SIM_TB_SOURCES {
     rtl/tb/tb_dsp_mult3.v
     rtl/tb/tb_bfly2.v
     rtl/tb/tb_fft32.v
@@ -36,35 +34,14 @@ proc check_repo_root {} {
     }
 }
 
-# 为顶层生成引脚/时钟约束 (静态端口清单, 不依赖设计打开)。
-# 引脚为合成选择 (HP bank LVCMOS12, 无实板), 总线位名用 {} 保护以
-# 保证 XDC 重新解析安全 (F02 整改)。
-proc make_pin_constraints {top_name n_points xdc_path} {
-    set pins [get_package_pins -filter "PIN_FUNC == IOB && BANK_TYPE == HP"]
-    if {[llength $pins] == 0} {
-        set pins [get_package_pins -filter "PIN_FUNC == IOB"]
-    }
-    # 静态端口清单: fft32_top -> 512 bit, fft64_top -> 1024 bit
-    set nbytes [expr {2 * $n_points}]
-    set plist {}
-    lappend plist clk rst in_valid
-    for {set k 0} {$k < $nbytes} {incr k} { lappend plist "din\[$k\]" }
-    for {set k 0} {$k < $nbytes} {incr k} { lappend plist "dout\[$k\]" }
-    lappend plist out_valid
-    for {set k 0} {$k < 32} {incr k} { lappend plist "sat_cnt\[$k\]" }
-    if {[llength $plist] > [llength $pins]} {
-        puts "ERROR: 可用封装引脚不足 ([llength $pins] < [llength $plist])"
-        exit 1
-    }
+# 生成 Out-of-Context (OOC) 时钟约束。
+# 说明: fft32_top / fft64_top 为 1060 / 2084 bit 超宽全并行总线子模块,
+# 超过 xcvu13p-flga2577 封装物理 IO 总数; 采用标准 OOC 模式评估内部
+# LUT/FF/DSP/BRAM 资源占用与 250 MHz (4.0 ns) 布局布线后时序。
+proc make_ooc_constraints {top_name xdc_path} {
     set f [open $xdc_path w]
-    puts $f "# 自动生成: scripts/vivado/run_impl.tcl (合成引脚, 非真实板级)"
-    set idx 0
-    foreach p $plist {
-        set pin [lindex $pins $idx]
-        incr idx
-        puts $f "set_property -dict {PACKAGE_PIN $pin IOSTANDARD LVCMOS12} \[get_ports {$p}]"
-    }
-    puts $f "create_clock -period $::CLK_PERIOD_NS -name sys_clk \[get_ports {clk}\]"
+    puts $f "# 自动生成: scripts/vivado/run_impl.tcl (OOC 时钟约束, $top_name)"
+    puts $f "create_clock -period $::CLK_PERIOD_NS -name sys_clk \[get_ports {$::CLK_PORT}\]"
     close $f
-    puts "引脚约束: $xdc_path ([llength $plist] 端口, 静态清单)"
+    puts "OOC 时钟约束已生成: $xdc_path (period = $::CLK_PERIOD_NS ns)"
 }

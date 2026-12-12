@@ -18,29 +18,43 @@ if {[dict exists $TOPMAP $sel]} {
     exit 1
 }
 
-if {![file exists [file join build/vivado dspcma.xpr]]} {
-    exec vivado -mode batch -source scripts/vivado/create_project.tcl >@ stdout 2>@ stderr
+if {![file exists [file join build vivado dspcma.xpr]]} {
+    source scripts/vivado/create_project.tcl
 }
-open_project [file join build/vivado dspcma.xpr]
-set_property top $TOP [current_fileset -simset]
+open_project [file join build vivado dspcma.xpr]
+set_property top $TOP [get_filesets sim_1]
+set_property -name {xsim.simulate.runtime} -value {0ns} -objects [get_filesets sim_1]
 update_compile_order -fileset sim_1
 
 # xsim 运行目录非仓库根: 通过 plusarg 传入向量目录 (TB 支持 +vectors=)。
-# 注意 -value 必须用双引号让 [pwd] 真实展开 (F02 整改)。
+# file normalize 在 Windows 下输出正斜杠路径, Verilog $fopen 与 xsim 均兼容。
 set VDIR [file normalize [file join [pwd] rtl tb vectors]]
 set_property -name {xsim.simulate.xsim.more_options} \
-    -value "-testplusarg vectors=$VDIR" -objects [current_fileset -simset]
+    -value "-testplusarg vectors=$VDIR" -objects [get_filesets sim_1]
 
 launch_simulation
-run all
+run -all
 
-# xsim 控制台输出含 TB 的 PASS/FAIL; 从日志复核
-set LOG [file join [get_property DIRECTORY [current_simulation]] xsim.log]
-if {![file exists $LOG]} {
-    set LOG [file join [get_property DIRECTORY [current_simulation]] xelab.log]
+# Vivado xsim 默认日志名为 simulate.log (兼容旧名 xsim.log)
+set SIMDIR [get_property DIRECTORY [current_simulation]]
+set LOG ""
+foreach cand {simulate.log xsim.log elaborate.log xelab.log} {
+    set p [file join $SIMDIR $cand]
+    if {[file exists $p]} {
+        set LOG $p
+        break
+    }
 }
+
+# 保存一份日志到 results/vivado_sim/ 便于带回存档
+set SIM_OUT [file join results vivado_sim]
+file mkdir $SIM_OUT
+if {$LOG ne "" && [file exists $LOG]} {
+    file copy -force $LOG [file join $SIM_OUT "${sel}.log"]
+}
+
 set pass 0
-if {[file exists $LOG]} {
+if {$LOG ne "" && [file exists $LOG]} {
     set fh [open $LOG r]
     set content [read $fh]
     close $fh
@@ -48,11 +62,11 @@ if {[file exists $LOG]} {
         set pass 1
     }
 }
+close_sim -force
+close_project
 if {$pass} {
-    puts "VIVADO_SIM PASS ($TOP)"
+    puts "VIVADO_SIM PASS ($TOP) — 日志已保存至 $SIM_OUT/${sel}.log"
 } else {
     puts "VIVADO_SIM FAIL ($TOP): 详见 $LOG"
     exit 1
 }
-close_sim
-close_project

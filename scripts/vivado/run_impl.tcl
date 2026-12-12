@@ -16,59 +16,83 @@ if {$TOP ne "fft32_top" && $TOP ne "fft64_top"} {
     exit 1
 }
 
-if {![file exists [file join build/vivado dspcma.xpr]]} {
-    exec vivado -mode batch -source scripts/vivado/create_project.tcl >@ stdout 2>@ stderr
+if {![file exists [file join build vivado dspcma.xpr]]} {
+    source scripts/vivado/create_project.tcl
 }
-open_project [file join build/vivado dspcma.xpr]
-set_property top $TOP [current_fileset]
+open_project [file join build vivado dspcma.xpr]
+set_property top $TOP [get_filesets sources_1]
 update_compile_order -fileset sources_1
 
-# 引脚/时钟约束 (静态端口清单 + 合成引脚; F02 整改: 不在设计打开前
-# 查询 get_ports; 清理其他顶层遗留的约束文件避免积累)
-file mkdir build/vivado/constraints
+# 清理其他顶层遗留的约束文件, 生成 OOC 250 MHz 时钟约束
+file mkdir [file join build vivado constraints]
 foreach old [get_files -quiet -of_objects [get_filesets constrs_1]] {
     remove_files -fileset [get_filesets constrs_1] $old
 }
-set XDC [file join [file normalize [file join build vivado constraints]] ${TOP}.xdc]
-if {$TOP eq "fft32_top"} {
-    make_pin_constraints $TOP 32 $XDC
-} else {
-    make_pin_constraints $TOP 64 $XDC
-}
+set XDC [file join [file normalize [file join build vivado constraints]] "${TOP}.xdc"]
+make_ooc_constraints $TOP $XDC
 add_files -fileset constrs_1 $XDC
+set_property USED_IN {synthesis implementation out_of_context} [get_files $XDC]
 
-# 综合 (fail 时 launch_runs 返回错误)
+# 启用 Out-of-Context (OOC) 综合: 宽总线子模块不插入 IBUF/OBUF,
+# 直接在 xcvu13p 上完成 opt_design -> place_design -> route_design。
+set_property -name {STEPS.SYNTH_DESIGN.ARGS.MORE OPTIONS} \
+    -value {-mode out_of_context} -objects [get_runs synth_1]
+
+# 综合
 reset_run synth_1
 launch_runs synth_1 -jobs 8
 wait_on_run synth_1
-if {[get_property PROGRESS [get_runs synth_1]] ne "100%" ||
-    [get_property STATUS [get_runs synth_1]] ne "synth_design Complete!"} {
-    puts "SYNTH FAIL: [get_property STATUS [get_runs synth_1]]"
+set synth_prog [get_property PROGRESS [get_runs synth_1]]
+set synth_stat [get_property STATUS [get_runs synth_1]]
+if {$synth_prog ne "100%" || ![string match "*Complete*" $synth_stat]} {
+    puts "SYNTH FAIL: $synth_stat ($synth_prog)"
+    close_project
     exit 1
 }
 
-# Implementation
+# Implementation (执行到 route_design; 课程不要求生成 bitstream)
 reset_run impl_1
-launch_runs impl_1 -to_step write_bitstream -jobs 8
+launch_runs impl_1 -to_step route_design -jobs 8
 wait_on_run impl_1
-if {[get_property PROGRESS [get_runs impl_1]] ne "100%"} {
-    puts "IMPL FAIL: [get_property STATUS [get_runs impl_1]]"
+set impl_prog [get_property PROGRESS [get_runs impl_1]]
+set impl_stat [get_property STATUS [get_runs impl_1]]
+if {$impl_prog ne "100%" || ![string match "*Complete*" $impl_stat]} {
+    puts "IMPL FAIL: $impl_stat ($impl_prog)"
+    close_project
     exit 1
 }
 
-# 时序检查
+# 时序与资源报告
 open_run impl_1
-set WNS [get_property SLACK [get_timing_paths -setup]]
-set WHS [get_property SLACK [get_timing_paths -hold]]
+set setup_paths [get_timing_paths -max_paths 1 -setup]
+set hold_paths  [get_timing_paths -max_paths 1 -hold]
+if {[llength $setup_paths] == 0 || [llength $hold_paths] == 0} {
+    puts "TIMING FAIL: 未找到 setup/hold 时序路径 (请检查时钟约束)"
+    close_project
+    exit 1
+}
+set WNS [get_property SLACK [lindex $setup_paths 0]]
+set WHS [get_property SLACK [lindex $hold_paths 0]]
 puts "Setup WNS: $WNS ns, Hold WHS: $WHS ns"
+
 set OUTDIR [file join results "vivado_impl_$TOP"]
 file mkdir $OUTDIR
 report_utilization -file [file join $OUTDIR utilization.rpt]
 report_timing_summary -file [file join $OUTDIR timing_summary.rpt]
 report_clocks -file [file join $OUTDIR clocks.rpt]
-write_checkpoint -file [file join $OUTDIR ${TOP}_routed.dcp]
+write_checkpoint -force [file join $OUTDIR "${TOP}_routed.dcp"]
+set sf [open [file join $OUTDIR summary.txt] w]
+puts $sf "top=$TOP"
+puts $sf "device=$DEVICE"
+puts $sf "clock_period_ns=$CLK_PERIOD_NS"
+puts $sf "mode=out_of_context"
+puts $sf "WNS_ns=$WNS"
+puts $sf "WHS_ns=$WHS"
+close $sf
+
 if {$WNS < 0 || $WHS < 0} {
-    puts "TIMING FAIL: setup/hold 未满足约束 (250 MHz)"
+    puts "TIMING FAIL: setup/hold 未满足约束 (250 MHz), 详见 $OUTDIR/timing_summary.rpt"
+    close_project
     exit 1
 }
 puts "IMPL PASS: $TOP 资源与时序报告见 $OUTDIR"
