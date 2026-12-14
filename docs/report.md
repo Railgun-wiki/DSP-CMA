@@ -18,7 +18,7 @@
 
 ## 3. 实验条件
 
-- 工具：MATLAB R2026b Update 1（26.2.0.3433840，`~/matlab`）；Verilator 5.054；Python 3 + numpy 2.5（仅辅助）。Vivado 未安装（进阶 H06 状态见 §8）。
+- 工具：MATLAB R2026b Update 1（26.2.0.3433840，`~/matlab`）；Verilator 5.054；Vivado v2019.1（Windows 实验室机，实测器件 `xcku5p-ffvb676-2-i`，目标器件 `xcvu13p-flga2577-2-i` 见 §8）；Python 3 + numpy 2.5（仅辅助）。
 - 数据：`TD_TRdata.mat`（RTdataX/RTdataY 各 1×639616 复 double），SHA-256 见 `data/reference/manifest.json` 与各运行 `run_meta.json`。
 - 参数（`matlab/config/default_config.m`）：seg_len=32、tap_len=33（对照 17/65）、par_num=4、clk_dly=1、step=2^-8、Rx=Ry=2、rng(20261114,'twister')、校准段 131072 点（377473..508544）、评估窗末尾精确 131072 点（508545..639616）。
 
@@ -119,12 +119,23 @@
   - 蝶形（`tb_bfly2`）：Q10 口径下特殊因子旁路（`±1/±1j`）、普通复乘、半偶舍入恰半情形、顶/底臂符号、延迟 4 拍、冻结保持全部通过；
   - FFT32（`tb_fft32`）：6 用例 × 8 帧与 MATLAB Q10 定点模型**逐位一致**，首帧延迟恰 22 拍，气泡流与中途复位通过，无陈旧输出，`sat_cnt=0`；
   - FFT64（`tb_fft64`）：6 用例 × 8 帧逐位一致，首帧延迟恰 26 拍，三相位全部通过，`sat_cnt=0`。
-- **Vivado 仿真与 Implementation（H05 仿真部分 / H06）**：当前仓库尚无实验室回传的 `results/vivado_sim/` 与 `results/vivado_impl_*` 报告，本机未安装 Vivado，状态如实保持 **BLOCKED**；可重建 OOC Tcl 与 Win11/Linux 一键批处理脚本已交付（`scripts/vivado/`，支持 `VIVADO_DEVICE` 环境变量覆盖并在 `summary.txt` 如实记录实际器件型号），补跑命令见 [validation.md](validation.md)。综合源码经规则检查确认无数据通路 `*`、无厂商 FFT IP 依赖、无仿真构造。
+- **Vivado 实测仿真与 Implementation（H05 / H06，`xcku5p-ffvb676-2-i` 同族实测）**：
+  - 在 Windows Vivado v2019.1 上以同属 UltraScale+ 架构、`DSP48E2` 原语与 `-2-i` 速度等级的 `xcku5p-ffvb676-2-i`（通过 `VIVADO_DEVICE` 覆盖，因该机器未安装 `xcvu13p` 器件库）对 Q8 16-bit 内部 / 8-bit IO RTL 快照完成了真实 `unisims_ver` `DSP48E2` 原语 xsim 仿真与 250 MHz（4.0 ns）Out-of-Context Implementation（归档于 `results/vivado_xcku5p_8b/`）：
+  - **xsim 4/4 PASS**：`tb_dsp_mult3`（3 拍乘积/门控/复位）、`tb_bfly2`、`tb_fft32`（逐位一致，延迟 22 拍，`sat_cnt=0`）、`tb_fft64`（逐位一致，延迟 26 拍，`sat_cnt=0`）全部通过。
+  - **布局布线后资源与时序（`xcku5p-ffvb676-2-i`，250 MHz OOC，Q8 内部快照）**：
+
+| 顶层模块 | CLB LUTs（逻辑 + SRL） | CLB Registers（FF / Latch） | CARRY8 | BRAM / URAM | `DSP48E2` | WNS（4.0 ns） | WHS | $F_{\max}$ | 时序结论 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **`fft32_top`** | 24,090（11.10%；20,953 + 3,137） | 12,154（2.80%；0 Latch） | 3,416 | 0 | **136**（7.46%） | **+0.181 ns**（TNS=0） | **+0.045 ns**（THS=0） | **261.85 MHz** | **PASS** |
+| **`fft64_top`** | 60,883（28.06%；52,780 + 8,103） | 25,863（5.96%；0 Latch） | 8,792 | 0 | **392**（21.49%） | **+0.100 ns**（TNS=0） | **+0.042 ns**（THS=0） | **256.41 MHz** | **PASS** |
+
+  - 实测 `DSP48E2` 消耗（136 / 392）与特殊因子旁路理论推导分毫不差，零 BRAM、零 Latch，在 250 MHz 约束下 setup/hold/脉宽全部零违例收敛。
+  - **边界声明**：上述 Implementation 数据实测于替代器件 `xcku5p-ffvb676-2-i`（Q8 内部快照），**不冒充**课程要求的 `xcvu13p-flga2577-2-i`；后续在具备 `xcvu13p-flga2577-2-i` 器件库的环境中按 [validation.md](validation.md) 命令即可对 Q10 最终 RTL 补跑并更新原器件报告。综合源码经规则检查确认无数据通路 `*`、无厂商 FFT IP 依赖、无仿真构造。
 
 ## 9. 局限
 
 1. **相位损伤与 CMA 边界**：均衡后星座呈等模圆环，LTI 结构的 CMA 不消除乘性相位旋转；实测 DD-EVM 接近 44.65% 条件参考值（其前提假设见 §6，不作为数据集绝对下限），进一步降低 DD-EVM 需后续载波相位恢复模块（超出本作业范围）。
-2. **Vivado 环节 BLOCKED**：xsim 仿真、综合、Implementation、资源/时序数据需补跑；补跑脚本已交付（含 Win11 / Linux 批处理入口）但未在本机执行，故无任何虚构的资源/Fmax 数字。
+2. **Vivado 目标器件覆盖边界**：已在同族 UltraScale+ 器件 `xcku5p-ffvb676-2-i`（Vivado 2019.1，Q8 内部快照）上完成 xsim 4/4 真实原语仿真与 250 MHz OOC Implementation（WNS +0.181 / +0.100 ns），但课程指定的 `xcvu13p-flga2577-2-i` 器件及 Q10 升级后 RTL 的 Vivado 复跑仍待在具备目标器件库的环境中执行，故按规范不将 `xcku5p` 数据冒充 `xcvu13p` 完整验收。
 3. `clk_dly ≠ 1` 的抽头更新队列未实现（参考代码本身在该参数下语义存疑），按 AGENTS 口径显式拒绝。
 4. `fft32_top` / `fft64_top` 接口位宽达 1060 / 2084 bit，超过封装可用物理 IO 数，因此 Vivado Implementation 采用 Out-of-Context（OOC）模式评估内部逻辑资源与 250 MHz 时序。
 

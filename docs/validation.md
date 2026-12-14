@@ -9,7 +9,7 @@
 | 发现 | 整改 | 验证 |
 | --- | --- | --- |
 | F01 / R01 DSP48E2 包装与 OPMODE | 按 unisim 官方声明配置端口与参数（`AREG=BREG=MREG=PREG=1` 恰 3 拍，`USE_MULT="MULTIPLY"`，`OPMODE=9'b000000101` 选 `X=M, Y=M -> P=A*B`，见 `3c401a1`） | `python3 scripts/check_dsp_interface.py`：50 端口/15 参数与官方声明一致；`rtl/ip/DSP48E2_unisim_decl.v` 联合 lint PASS |
-| F02 / R02 Vivado Tcl 与端口约束 | 改为标准 Out-of-Context（OOC）综合/实现流程（`make_ooc_constraints`，因 1060/2084 bit 并行总线超过封装物理 IO 数）；xsim 向量路径真实展开；补充 Linux/Win11 批处理入口（见 `65089b8`） | 4 份 Tcl 语法完整，OOC 时钟约束 4.0 ns（250 MHz）；Vivado 执行待补跑（BLOCKED） |
+| F02 / R02 Vivado Tcl 与端口约束 | 改为标准 Out-of-Context（OOC）综合/实现流程（`make_ooc_constraints`，因 1060/2084 bit 并行总线超过封装物理 IO 数）；xsim 向量路径真实展开；支持 `VIVADO_DEVICE` 环境变量覆盖；补充 Linux/Win11 批处理入口（见 `65089b8`、`b48165a`） | 已在 Windows Vivado 2019.1 + `xcku5p-ffvb676-2-i` 上实测跑通 xsim 4/4 PASS 与 32/64 点 OOC Implementation（250 MHz 时序全收敛）；目标器件 `xcvu13p-flga2577-2-i` 及 Q10 复跑待补 |
 | F03 save_json 结构体数组截断 | with_subs 对 numel>1 的结构体数组转 cell of structs；新增 load_json；补 test_io | 3 元素含嵌套/复实混合的往返断言；manifest 12 用例哈希与文件一致断言 |
 | F04 报告因果解释超出证据 | 报告/README/架构/汇报稿改写：信道模型降级为待验证假设；44.65% 标注为条件计算；z⁴ 滞后相关（≈0.72 vs 打乱对照 <0.01）与 ±64 拍互相关搜索（≈0.014）作为证据纳入诊断 | `metrics_phase_diagnosis.json` 新增 z4_lag_corr/z4_lag_corr_shuffled/xcorr 字段 |
 | F05 运行材料不全/引用缺失产物 | run_all 调用 channel_diagnosis（双偏振）；保存 config.json 快照与 cma_outputs.mat（未经校准输出）；detect_git 以仓库路径检测 | 正式运行目录含 phase_diagnosis.png、metrics_phase_diagnosis.json、config.json、cma_outputs.mat；run_meta.data_sha256 非 unavailable |
@@ -66,10 +66,43 @@
 
 日志：`$TMPDIR/dspcma_verilator/*.run.log`。说明：仿真文件集用 `rtl/sim/dsp_mult3_sim.v` 行为乘法模型；综合版 DSP48E2 原语文件仅进入 Vivado 文件集（Verilator 无 Xilinx 单元库，lint 该文件时仅报 DSP48E2 未定义，属预期）。
 
-## 5. Vivado 仿真 / 综合 / Implementation（H05 仿真部分 / H06）—— **BLOCKED**
+## 5. Vivado 仿真 / 综合 / Implementation（H05 / H06）—— **xcku5p PASS / xcvu13p 待补跑**
 
-- 原因：本机未安装 Vivado（`vivado`/`xvlog` 不在 PATH）。
-- 已交付：`scripts/vivado/create_project.tcl`、`run_sim.tcl`、`run_impl.tcl`、`run_all.sh`、`run_all.bat`（器件 `xcvu13p-flga2577-2-i`、4 ns OOC 时钟约束、综合/仿真文件集分离、WNS/WHS 非零退出）。
+### 5.1 已有实测结果（Vivado 2019.1，`xcku5p-ffvb676-2-i`，Q8 16-bit 内部快照）
+
+- **运行环境与口径说明**：在 Windows Vivado v2019.1（64-bit，2026-12-14 16:17–16:43）使用 `VIVADO_DEVICE=xcku5p-ffvb676-2-i`（Kintex UltraScale+，同属 UltraScale+ 架构、`DSP48E2` 原语与 `-2-i` 速度等级，因该机器 Vivado 2019.1 器件库未包含 `xcvu13p-flga2577-2-i`）对 Q8 16-bit 内部 / 8-bit IO RTL 快照完成全套 xsim 仿真与 OOC Implementation，报告已归档至 `results/vivado_xcku5p_8b/`。
+- **重要边界声明（AGENTS §5）**：`xcku5p-ffvb676-2-i` 为同族替代器件实测结果，**不冒充**课程要求的 `xcvu13p-flga2577-2-i`；且本次实测对应 Q8 内部位宽快照（后续 Q10 18-bit 内部升级保持完全相同的 `DSP48E2` 数量 136/392 与 22/26 拍延迟，已通过 Verilator 4/4 回归）。
+
+#### Vivado xsim 功能仿真（官方 `unisims_ver` 真实 `DSP48E2` 原语，4/4 PASS）
+
+| TB | 结果 | 关键输出 | 证据日志 |
+| --- | --- | --- | --- |
+| `tb_dsp_mult3` | **PASS** | `延迟=3拍, 乘积逐位, en 门控, 复位清零`（20260 ns） | `results/vivado_xcku5p_8b/vivado_sim/mult.log` |
+| `tb_bfly2` | **PASS** | `TB_BFLY2 PASS`（320 ns） | `results/vivado_xcku5p_8b/vivado_sim/bfly.log` |
+| `tb_fft32` | **PASS** | `逐位一致, 延迟=22 拍, 气泡, 中途复位, sat_cnt=0`（1490 ns） | `results/vivado_xcku5p_8b/vivado_sim/tb32.log` |
+| `tb_fft64` | **PASS** | `逐位一致, 延迟=26 拍, 气泡, 中途复位, sat_cnt=0`（9420 ns） | `results/vivado_xcku5p_8b/vivado_sim/tb64.log` |
+
+#### Vivado OOC Implementation（`xcku5p-ffvb676-2-i`，`sys_clk = 4.000 ns / 250 MHz`）
+
+| 指标 | `fft32_top`（32 点） | `fft64_top`（64 点） |
+| --- | --- | --- |
+| 实测器件 / 模式 | `xcku5p-ffvb676-2-i` / OOC | `xcku5p-ffvb676-2-i` / OOC |
+| CLB LUTs（逻辑 + 移位寄存器） | **24,090** / 216,960（11.10%；20,953 + 3,137） | **60,883** / 216,960（28.06%；52,780 + 8,103） |
+| CLB Registers（FF / Latch） | **12,154** / 433,920（2.80%；Latch = 0） | **25,863** / 433,920（5.96%；Latch = 0） |
+| CARRY8 | 3,416 / 27,120（12.60%） | 8,792 / 27,120（32.42%） |
+| Block RAM / URAM | **0** / 480（0.00%） | **0** / 480（0.00%） |
+| `DSP48E2` | **136** / 1,824（7.46%，与理论值 136 一致） | **392** / 1,824（21.49%，与理论值 392 一致） |
+| WNS / TNS（Setup，4.0 ns） | **+0.181 ns** / 0.000 ns（0 / 30,545 违例） | **+0.100 ns** / 0.000 ns（0 / 87,390 违例） |
+| WHS / THS（Hold） | **+0.045 ns** / 0.000 ns（0 / 30,545 违例） | **+0.042 ns** / 0.000 ns（0 / 87,390 违例） |
+| WPWS / TPWS（脉宽） | +1.468 ns / 0.000 ns | +1.468 ns / 0.000 ns |
+| 估算最高频率 $F_{\max}$ | **261.85 MHz** | **256.41 MHz** |
+| 时序结论 | **All user specified timing constraints are met** | **All user specified timing constraints are met** |
+| 证据报告 | `results/vivado_xcku5p_8b/vivado_impl_fft32_top/` | `results/vivado_xcku5p_8b/vivado_impl_fft64_top/` |
+
+### 5.2 目标器件 `xcvu13p-flga2577-2-i`（含 Q10 RTL）补跑命令 —— **BLOCKED**
+
+- 原因：本机未安装 Vivado，实验室 Windows 机器的 Vivado 2019.1 未包含 `xcvu13p-flga2577-2-i` 器件库；在目标器件与 Q10 最终 RTL 补跑完成前，**不宣称 H06 原器件完整验收完成**。
+- 已交付：`scripts/vivado/create_project.tcl`、`run_sim.tcl`、`run_impl.tcl`、`run_all.sh`、`run_all.bat`（默认器件 `xcvu13p-flga2577-2-i`、4 ns OOC 时钟约束、综合/仿真文件集分离、WNS/WHS 非零退出）。
 - **补跑命令**：
 
 ```bash
@@ -85,7 +118,7 @@ vivado -mode batch -source scripts/vivado/run_impl.tcl -tclargs fft32_top
 vivado -mode batch -source scripts/vivado/run_impl.tcl -tclargs fft64_top
 ```
 
-- 补跑后应核对：`results/vivado_sim/` 下 4 份 xsim 日志 PASS；`results/vivado_impl_<top>/utilization.rpt`、`timing_summary.rpt`、`summary.txt`；setup/hold 均满足 4 ns（250 MHz），并**严格按 `summary.txt` 的 `device=` 字段如实区分并注明 xsim 与 Implementation 的实际运行器件型号**（若实验室机器使用 `VIVADO_DEVICE` 覆盖器件，绝不将其他型号数据冒充 `xcvu13p-flga2577-2-i`）。补跑完成前**不宣称硬件验收完成**。
+- 补跑后应核对：`results/vivado_sim/` 下 4 份 xsim 日志 PASS；`results/vivado_impl_<top>/utilization.rpt`、`timing_summary.rpt`、`summary.txt`；setup/hold 均满足 4 ns（250 MHz），并严格按 `summary.txt` 的 `device=` 字段如实记录实际器件型号。
 
 ## 6. 规则检查（AGENTS 7）
 
@@ -97,9 +130,9 @@ vivado -mode batch -source scripts/vivado/run_impl.tcl -tclargs fft64_top
 
 ## 8. 待办汇总
 
-| 事项 | 状态 | 责任命令 |
+| 事项 | 状态 | 责任命令 / 证据 |
 | --- | --- | --- |
-| Vivado xsim 4 TB | BLOCKED | `bash scripts/vivado/run_all.sh` |
-| Vivado 综合 + Implementation（两顶层） | BLOCKED | 同上 |
-| 资源/时序报告（LUT/FF/BRAM、WNS/WHS） | BLOCKED | 补跑后从 `results/vivado_impl_<top>/` 提取并更新本文件与 report |
-| 规则检查 7/7 | 文档与正式结果落盘后复核 | `python3 scripts/check_rules.py` |
+| Vivado xsim 4 TB（真实 `DSP48E2` 原语） | PASS（`xcku5p` Q8 快照）/ Q10 待复跑 | `results/vivado_xcku5p_8b/vivado_sim/`；`bash scripts/vivado/run_all.sh` |
+| Vivado 综合 + Implementation（`xcku5p-ffvb676-2-i`，250 MHz OOC） | PASS（WNS +0.181 / +0.100 ns） | `results/vivado_xcku5p_8b/vivado_impl_fft{32,64}_top/` |
+| Vivado 综合 + Implementation（目标器件 `xcvu13p-flga2577-2-i` + Q10） | BLOCKED（缺目标器件库） | `bash scripts/vivado/run_all.sh fft32_top fft64_top` |
+| 规则检查 7/7 | PASS | `python3 scripts/check_rules.py` |

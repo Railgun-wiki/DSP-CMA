@@ -90,7 +90,7 @@
 | H03 | 不用 FFT IP，模块化流水线全并行 | `rtl/common/`、`rtl/fft/` 源码清单 | 综合源无 `*`、无 IP 依赖（规则检查） | `scripts/check_rules.py` 输出 |
 | H04 | 乘法用 3 拍乘法器原语/IP | `rtl/common/dsp_mult3.v`（DSP48E2 原语）+ `rtl/sim/dsp_mult3_sim.v`（行为模型） | `rtl/tb/tb_dsp_mult3.v`（延迟=3 拍） | 仿真日志 |
 | H05 | Vivado 功能仿真 vs MATLAB | `scripts/vivado/run_sim.tcl` + 定点向量 | 逐位一致 + 浮点误差报告 | `docs/validation.md`（含 Verilator 交叉） |
-| H06 | xcvu13p-flga2577-2-i、250 MHz Implementation | `scripts/vivado/create_project.tcl`、`run_impl.tcl`、约束 | 实现 post-route 时序/资源报告 | BLOCKED（本机无 Vivado），补跑命令见 validation |
+| H06 | xcvu13p-flga2577-2-i、250 MHz Implementation | `scripts/vivado/create_project.tcl`、`run_impl.tcl`、约束 | 实现 post-route 时序/资源报告 | `xcku5p-ffvb676-2-i` 同族实测 PASS（`results/vivado_xcku5p_8b/`）；`xcvu13p` 原器件待补跑，见 validation |
 | D01 | 中文报告与汇报材料 | `docs/report.md`、`docs/presentation.md` | 与保存结果一致（无占位数据） | 本仓库文档 |
 
 ## 4. 课程硬要求与工程默认值的区分

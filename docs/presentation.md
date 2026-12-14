@@ -92,16 +92,21 @@
 - **图表**：[architecture.md](architecture.md) §7 流水线框图；[report.md](report.md) §8 旁路 DSP 节省对比表；Verilator 5.054 回归结果（`tb_dsp_mult3`、`tb_bfly2`、`tb_fft32`、`tb_fft64` 4/4 PASS）。
 - **讲稿**：RTL 严格采用全并行流水线结构，不用单蝶形时分复用。乘法通过 `dsp_mult3` 调用 `DSP48E2` 原语，开启 `AREG/BREG/MREG/PREG=1` 将 3 拍寄存器全部收在 DSP 硬核内部；同时对各级 `±1/±1j` 特殊旋转因子实施编译期移位/交换旁路，使 32 点和 64 点 FFT 的 `DSP48E2` 消耗分别从 320/768 颗大幅降至 **136/392 颗（节省 57.5% 和 49.0%）**。旁路路径显式对齐 3 拍寄存，每级蝶形恒为 4 拍，总延迟精确为 $4S+2$ 拍（22/26 拍）。Verilator 仿真中 32/64 点全部用例与 MATLAB Q10 定点模型**逐位一致**。
 
-### 第 10 页 · Vivado 工程脚本与补跑状态（H06）`[主讲：成员 3 · 硬件落地]`
+### 第 10 页 · Vivado 实测结果与目标器件状态（H05/H06）`[主讲：成员 3 · 硬件落地]`
 
-- **内容**：目标器件 `xcvu13p-flga2577-2-i`、时钟约束 250 MHz（4 ns）；可重建 Tcl 脚本（建工程、xsim 仿真、综合、Implementation、资源/时序报告，WNS/WHS 不满足时非零退出）；当前状态 **BLOCKED**（本机未安装 Vivado）。
-- **图表**：`scripts/vivado/` 清单；规则检查与语法桩验证结果（`check_rules.py` 7/7 PASS，`check_dsp_interface.py` 50 端口/15 参数全对齐，`verilator --lint-only --language 1364-2001` 0 错 0 警）。
-- **讲稿**：关于 H06，我们不虚构任何资源或时序数字，如实标注当前本机无 Vivado 环境、状态为 BLOCKED。但我们已交付完整的可重建 Tcl 脚本并完成静态与桩验证：DSP48E2 50 个端口与官方声明逐一核对，综合源码通过 Verilog-2001 严格 lint 与规则检查。在装有 Vivado 的机器上执行一条 `bash scripts/vivado/run_all.sh fft32_top fft64_top` 即可完成仿真与 Implementation 并导出报告。
+- **内容**：
+  - **Vivado 2019.1 真实 `DSP48E2` xsim 仿真（4/4 PASS）**：`tb_dsp_mult3`、`tb_bfly2`、`tb_fft32`（22 拍逐位）、`tb_fft64`（26 拍逐位），全 `sat_cnt=0`；
+  - **同族器件 `xcku5p-ffvb676-2-i`（UltraScale+ `-2-i`）250 MHz OOC Implementation 实测全收敛**（Q8 内部快照，`results/vivado_xcku5p_8b/`）：
+    - `fft32_top`：**24,090 LUT**（11.10%）、**12,154 FF**（2.80%）、**0 BRAM**、**136 DSP48E2**（7.46%），**WNS = +0.181 ns**、**WHS = +0.045 ns**（$F_{\max} \approx 261.85\text{ MHz}$）；
+    - `fft64_top`：**60,883 LUT**（28.06%）、**25,863 FF**（5.96%）、**0 BRAM**、**392 DSP48E2**（21.49%），**WNS = +0.100 ns**、**WHS = +0.042 ns**（$F_{\max} \approx 256.41\text{ MHz}$）；
+  - **如实边界说明**：实验机 Vivado 2019.1 缺少 `xcvu13p-flga2577-2-i` 器件库，绝不将 `xcku5p` 冒充 `xcvu13p`；可重建 OOC Tcl 脚本与 Q10 补跑命令已交付。
+- **图表**：`xcku5p` 资源与 250 MHz 时序汇总表（来源 `results/vivado_xcku5p_8b/`）+ 规则与接口核对结果（`check_rules.py` 7/7 PASS，`check_dsp_interface.py` 50 端口/15 参数全对齐，`verilator --lint-only --language 1364-2001` 0 错 0 警）。
+- **讲稿**：硬件落地方面，我们已在 Windows Vivado 2019.1 环境下用同属 UltraScale+ 架构、`DSP48E2` 原语与 `-2-i` 速度等级的 `xcku5p-ffvb676-2-i` 完成了真实原语 xsim 4/4 仿真和 250 MHz Out-of-Context Implementation。结果显示，32 点消耗 24,090 LUT、12,154 FF、0 BRAM 和精确的 136 颗 DSP48E2，WNS 为 +0.181 ns（$F_{\max}$ 约 261.85 MHz）；64 点消耗 60,883 LUT、25,863 FF、0 BRAM 和精确的 392 颗 DSP48E2，WNS 为 +0.100 ns（$F_{\max}$ 约 256.41 MHz），setup/hold 全部零违例收敛。同时我们严格遵守诚实口径：注明该数据来自替代器件 `xcku5p` 与 Q8 快照，不冒充课程指定的 `xcvu13p-flga2577-2-i`，在具备 `xcvu13p` 器件库的机器上一条 `run_all.sh` 即可对 Q10 最终版补跑。
 
 ### 第 11 页 · 总结与复现入口 `[主讲：成员 3 · 硬件落地]`
 
-- **内容**：需求完成矩阵（B01–B06 全部 PASS；H01–H05 功能仿真 PASS；H06 BLOCKED 待补跑）；4 条一键复现命令。
-- **讲稿**：总结来说，基础任务 80% 全部高标准完成并通过独立验证；进阶任务 20% 完成 32/64 点全并行 RTL 设计、逐位定点对齐与 4 套 testbench 回归，仅余 Vivado 物理实现待在目标环境补跑。全部代码、数据校验与实验图表均可通过 README 中的 4 条命令完整复现。谢谢各位老师同学，欢迎提问！
+- **内容**：需求完成矩阵（B01–B06 全部 PASS；H01–H05 功能仿真与 Vivado xsim PASS；H06 同族 `xcku5p` 250 MHz Implementation PASS，`xcvu13p` 原器件待补跑）；4 条一键复现命令。
+- **讲稿**：总结来说，基础任务 80% 全部高标准完成并通过独立验证；进阶任务 20% 完成了 32/64 点全并行 RTL 设计、Q10 零新增 DSP 精度升级、Verilator 与 Vivado 真实 `DSP48E2` xsim 逐位验证，并在同族 UltraScale+ 器件 `xcku5p` 上跑通 250 MHz 布局布线收敛，仅余目标器件 `xcvu13p` 的最终补跑。全部代码、数据校验与实验图表均可通过 README 中的 4 条命令完整复现。谢谢各位老师同学，欢迎提问！
 
 ---
 
@@ -247,9 +252,9 @@
 #### Q28：Verilator 仿真用的是行为乘法模型，怎么证明换到 Vivado 的 DSP48E2 原语后行为一致？
 - **简答**：两者模块名与接口完全相同（`dsp_mult3`），通过综合/仿真文件集严格隔离：`rtl/sim/dsp_mult3_sim.v` 仅进开源行为仿真集，模拟与 `DSP48E2` 完全相同的 16×18→33 bit 有符号乘积 + 3 拍流水线 + 同步复位行为；`rtl/common/dsp_mult3.v` 进入 Vivado xsim（直接调官方 `unisims_ver`）与综合集。此外我们用 `check_dsp_interface.py`（50 端口 / 15 参数全通过）、Verilator Verilog-2001 严格 lint 以及 Xilinx `DSP48E2` 二态原语仿真模型完成了全模块交叉验证。
 
-#### Q29：Vivado 目前处于 BLOCKED，你们答辩时怎么交代？如果老师让现场在有 Vivado 的机器上补跑怎么操作？
-- **简答**：按规范如实汇报为 BLOCKED，绝不伪造 LUT/DSP/WNS 数据；同时我们已经交付了全自动一键补跑脚本（支持 Linux 与 Win11），在任意装有 Vivado 的机器上运行一条命令即可出全部结果，并在报告中严格注明实际运行器件型号。
-- **展开**：Linux 下执行 `bash scripts/vivado/run_all.sh fft32_top fft64_top`（Windows 下双击或命令行运行 `scripts\vivado\run_all.bat`），脚本自动完成 4 个 TB 的真实 `DSP48E2` xsim 仿真以及 4.0 ns（250 MHz）Out-of-Context（OOC）综合与 Implementation，导出 `utilization.rpt`、`timing_summary.rpt` 与含真实器件型号的 `summary.txt`，且若 WNS < 0 或 WHS < 0 自动以非零码退出。
+#### Q29：Vivado 实测是在 `xcku5p-ffvb676-2-i` 上跑的，和课程要求的 `xcvu13p-flga2577-2-i` 有什么区别？如何补跑原器件？
+- **简答**：实验机 Vivado 2019.1 未安装 `xcvu13p` 器件库，因此我们使用同属 UltraScale+ 架构、`DSP48E2` 原语与 `-2-i` 速度等级的 `xcku5p-ffvb676-2-i` 实测跑通了 xsim 4/4 与 250 MHz OOC Implementation（32 点 WNS +0.181 ns、64 点 WNS +0.100 ns，DSP 实测 136/392 零误差），但我们如实注明器件与 Q8 快照边界，绝不冒充 `xcvu13p`。
+- **展开**：`xcvu13p` 与 `xcku5p` 同为 16nm UltraScale+ `-2-i` 器件且 `xcvu13p` 资源规模更大（12,288 vs 1,824 颗 DSP48E2），时序与逻辑结构高度可比。在装有 `xcvu13p` 器件库的机器上运行 `bash scripts/vivado/run_all.sh fft32_top fft64_top`（Windows 下 `scripts\vivado\run_all.bat`），即可自动完成 Q10 最终 RTL 的 xsim 仿真与 250 MHz OOC Implementation，并在 `summary.txt` 中自动记录实际器件型号。
 
 #### Q30：32 点和 64 点全并行 FFT 具体消耗多少个 DSP48E2？特殊旋转因子旁路省了多少硬件资源？
 - **简答**：启用 `±1/±1j` 特殊因子旁路后，32 点仅需 **136 颗 `DSP48E2`**（比无旁路的 320 颗**节省 57.5%**），64 点仅需 **392 颗 `DSP48E2`**（比无旁路的 768 颗**节省 49.0%**），且内部从 Q8 升级到 Q10 保持**零新增 DSP**。

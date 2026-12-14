@@ -8,7 +8,7 @@ MATLAB 自编 FFT/快速卷积/双偏振频域 CMA + Verilog 全并行 FFT 的�
 | --- | --- | --- |
 | MATLAB | R2026b Update 1（`~/matlab`） | 全部算法、定点模型、向量与表格生成 |
 | Verilator | 5.054 | RTL 功能仿真回归（H05 功能仿真证据） |
-| Vivado | 2022.1+（本机未装，BLOCKED） | xsim 仿真 / Implementation（H06 补跑） |
+| Vivado | 2019.1（Windows 实验室机，实测 `xcku5p-ffvb676-2-i`） | xsim 4/4 PASS + 250 MHz OOC Implementation PASS（`xcvu13p` 器件库待补跑） |
 | Python 3 + numpy | 仅辅助 | 数据准备脚本、规则检查器 |
 
 核心算法不依赖任何 MATLAB 工具箱。
@@ -65,12 +65,12 @@ bash scripts/vivado/run_all.sh fft32_top fft64_top
 | B06 抽头长度 17/33/65 对照（含 5/9 短抽头 U 型补充） | PASS | 同上（5/9 过短退化 → 17/33 适中最优 → 65 过长失调） |
 | H01–H03 全并行 32/64 点 RTL（内部 Q10 18-bit + 特殊因子旁路） | PASS（功能仿真） | Verilator 5.054 回归 4 TB 全 PASS（136 / 392 DSP，旁路节省 57.5% / 49.0%） |
 | H04 3 拍乘法器原语（DSP48E2 内部 AREG=BREG=MREG=PREG=1） | PASS（功能仿真） | `tb_dsp_mult3`（16×18→33 bit，延迟=3 拍，2000 组随机+极值逐位） |
-| H05 与 MATLAB 参考结果对比 | PASS（Verilator）/ BLOCKED（xsim） | 逐位一致（复数模误差 0.699 LSB / 单分量 0.500 LSB）；xsim 补跑脚本已交付 |
-| H06 xcvu13p 250 MHz Implementation | BLOCKED（本机无 Vivado） | `scripts/vivado/` 可重建 Tcl |
+| H05 与 MATLAB 参考结果对比 | PASS（Verilator Q10 + Vivado xsim Q8） | 逐位一致（复数模 0.699 LSB / 单分量 0.500 LSB）；Vivado 2019.1 真实 `DSP48E2` xsim 4/4 PASS（`results/vivado_xcku5p_8b/vivado_sim/`） |
+| H06 xcvu13p 250 MHz Implementation | PARTIAL（`xcku5p` PASS / `xcvu13p` 待补） | `xcku5p-ffvb676-2-i` 250 MHz OOC 全收敛（32 点 24,090 LUT / 12,154 FF / 136 DSP / WNS +0.181 ns；64 点 60,883 LUT / 25,863 FF / 392 DSP / WNS +0.100 ns）；`xcvu13p` 补跑脚本已交付 |
 | D01 中文报告与汇报材料 | PASS | `docs/report.md`、`docs/presentation.md` |
 
 ## 限制
 
 - 数据集的信道模型待认定：全局四次方相干度 ≈ 0.01，且均衡输出四次方序列存在滞后相关（滞后 1/64/256 ≈ 0.72，打乱对照 < 0.01），与"逐符号独立均匀相位"假设矛盾（见 `docs/report.md` §6）。"等模圆环+均匀相位"口径下的 44.65% 是**条件计算**而非数据集下限；实测 45.7% 与其接近是描述性观测。
-- Vivado 仿真/综合/Implementation 未在本机执行（无工具）；补跑命令与工程脚本已交付，未产生任何虚构的资源/时序数字。
+- Vivado 2019.1 已在同族 UltraScale+ 器件 `xcku5p-ffvb676-2-i`（Q8 内部快照）上完成 xsim 4/4 真实原语仿真与 250 MHz OOC Implementation（详见 `results/vivado_xcku5p_8b/` 与 `docs/validation.md` §5）；因该机器缺少 `xcvu13p-flga2577-2-i` 器件库，按规范如实标注器件差异，原器件及 Q10 最终 RTL 补跑脚本已交付。
 - CMA 抽头更新延迟仅承诺 `clk_dly=1`（与参考代码一致），其他值显式拒绝。
