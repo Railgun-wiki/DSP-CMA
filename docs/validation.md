@@ -1,6 +1,6 @@
 # 验证记录
 
-状态口径：`PASS / FAIL / BLOCKED / NOT_RUN`。所有命令在仓库根目录执行。最新正式运行目录：`results/20261212T155025_full/`（亚洲/新加坡时间 2026-12-12 15:50，MATLAB R2026b Update 1，数据 SHA-256 `120c34e1…78ce`，代码版本见 `run_meta.json`）。
+状态口径：`PASS / FAIL / BLOCKED / NOT_RUN`。所有命令在仓库根目录执行。基线全量 MATLAB 运行目录：`results/20261212T155025_full/`（亚洲/新加坡时间 2026-12-12 15:50，MATLAB R2026b Update 1，数据 SHA-256 `120c34e1…78ce`）；Q10（18 bit）内部位宽升级与 `5/9/17/33/65` 完整抽头 U 型曲线复核目录：`results/20261214T171500_q10_verify/`（亚洲/新加坡时间 2026-12-14 17:15）。
 
 ## 0. 验收意见（docs/acceptance.md）整改状态
 
@@ -30,7 +30,7 @@
 | test_evm | 公式解析值/零参考报错/校准恢复/解析 DD-EVM/4QAM 硬判决与 Gray 解调 | PASS 11/11 | 校准后 EVM ≈ 1.1e-15 |
 | test_cma_kernel | 固定抽头/单次更新/20 时钟快照/更新时序/非整组/17、65 抽头/行向量/短输入/非法配置/clk_dly 拒绝 | PASS 17/17 | 频域 vs 时域 ≤ 7e-16（阈值 1e-8） |
 | test_cma_reference_parity | 与原版 CMA_reference.m 全量 639616 点对照 | PASS 6/6 | 输出与最终抽头误差 **0.00e+00** |
-| test_fixedpoint | 缩放口径/DC/谱线/随机 vs 浮点/极值/Q15 量化/表生成 | PASS 14/14 | 随机 vs 浮点 0.699 LSB |
+| test_fixedpoint | 缩放口径/DC/谱线/随机 vs 浮点（复数模+单分量）/极值/Q15 量化/表生成 | PASS 16/16 | 复数模 0.699 LSB / 单分量 0.500 LSB |
 | test_io | JSON 结构体数组往返、向量 manifest 完整性、正式运行工件完整性 | PASS 3/3 | 12 用例哈希与文件一致 |
 
 日志：`results/20261212T155025_full/tests_summary.json`。失败实验（保留）：`results/20261114T054257_full`（首次执行在卷积演示处因工具箱 `sinc` 缺失中断，已改显式实现重跑）、`results/20261114T054534_full`/`20261114T054829_full`/`20261114T055101_full`/`20261114T055558_full`（JSON 序列化与元数据修复的中间运行：struct 数组→JSON 数组、数据 SHA-256 取第三输出、tests_summary 保存修复后的 summary 对象）。
@@ -39,27 +39,30 @@
 
 命令：同上（run_all 第 3 步，`dspcma.equalizer.run_tap_sweep` + `channel_diagnosis`）→ **PASS**。
 
-- 输出：`metrics_tapsweep.json`、`metrics_phase_diagnosis.json`、`constellation_before.png`、`constellation_tap33.png`、`convergence.png`、`tapsweep_evm.png`。
-- 核心数字：均衡前 DD-EVM 55.04%/54.44%；均衡后 tap=17/33/65 → 45.67/45.65%、45.69/45.65%、45.94/45.86%；条件圆环参考值 44.65%；|z|² ≈ 1.93；ρ ≈ 0.007；频域 vs 时域全长自适应后 4.7e-16；数据丢弃 0。
+- 输出：`metrics_tapsweep.json`、`metrics_phase_diagnosis.json`、`constellation_before.png`、`constellation_tap33.png`、`convergence.png`、`tapsweep_evm.png`（以及含 `5/9` 短抽头补充对照的 `tapsweep_ucurve.png`）。
+- 核心数字：均衡前 DD-EVM 55.04%/54.44%；主表均衡后 tap=17/33/65 → 45.67/45.65%、45.69/45.65%、45.94/45.86%；补充短抽头 tap=5/9 → 46.19/46.09%（代价 0.491）、45.80/45.82%（代价 0.380），形成完整 U 型曲线；条件圆环参考值 44.65%；|z|² ≈ 1.93；ρ ≈ 0.007；频域 vs 时域全长自适应后 4.7e-16；数据丢弃 0。
 - 检查项：无 NaN/Inf、两偏振未退化（ρ 远小于 1）、两路均改善——工程验收目标（AGENTS 4.4）满足。
 
-## 3. 定点模型与向量（H02/H05 前置）
+## 3. 定点模型与向量（H02/H05 前置，Q10 18-bit 零 DSP 增量升级）
 
 命令：run_all 第 4 步（`dspcma.fixedpoint.export_all`）→ **PASS**。
 
-- 向量：`rtl/tb/vectors/`（32/64 点 × 6 用例 × 8 帧），manifest 含逐文件 SHA-256。
-- 定点 vs 浮点：最大绝对误差 0.699 LSB（`metrics_fixedpoint.json`）。
+- 向量：`rtl/tb/vectors/`（32/64 点 × 6 用例 × 8 帧，内部 Q10 18 bit 口径），`manifest.json` 含逐文件 SHA-256。
+- 定点 vs 浮点双口径最大绝对误差（`results/20261214T171500_q10_verify/metrics_fixedpoint.json`）：
+  - **复数模值最大误差** $\max|Y_e - Y_f|$：**0.699 LSB**（0.6989 LSB，逼近 8-bit 整数取整理论下界 $\sqrt{2}/2 \approx 0.707$ LSB）；
+  - **单分量最大绝对误差** $\max(\max|\text{Re}|, \max|\text{Im}|)$：由升级前 Q8（16 bit）的 **0.502 LSB**（0.5016 LSB）压降至升级后 Q10（18 bit）的 **0.500 LSB**（随机用例精确 0.500000 LSB，含极值全用例 0.500011 LSB，贴合理论下界 0.500 LSB）；
+  - 全 12 用例 96 帧 `saturations = 0`。
 
 ## 4. RTL 功能仿真（H04/H05 功能部分）
 
-命令：`bash scripts/run_verilator.sh`（Verilator 5.054）→ **4/4 PASS**。
+命令：`bash scripts/run_verilator.sh`（Verilator 5.054）→ **4/4 PASS**（并额外使用 Xilinx `DSP48E2` 二态原语模型在 Icarus Verilog 13.0 下对综合版 `rtl/common/dsp_mult3.v` + `bfly2.v` + `fft32_top.v` + `fft64_top.v` 完成 4/4 原语级交叉仿真 PASS）。
 
 | TB | 覆盖 | 结果 |
 | --- | --- | --- |
-| tb_dsp_mult3 | 2000 组随机 16×16 乘积逐位、延迟恰 3 拍、en 门控、复位 | PASS |
-| tb_bfly2 | 特殊因子旁路、复乘、半偶舍入恰半、顶/底臂、延迟 4 拍、冻结 | PASS |
+| tb_dsp_mult3 | 2000 组随机 + 18 bit 极值边界 16×18→33 bit 乘积逐位、延迟恰 3 拍（`AREG=BREG=MREG=PREG=1`）、en 门控、复位 | PASS |
+| tb_bfly2 | Q10 18 bit 特殊因子旁路（`±1/±1j`）、普通复乘、半偶舍入恰半、顶/底臂、延迟 4 拍、冻结 | PASS |
 | tb_fft32 | 6 用例 × 8 帧逐位（连续/气泡/中途复位）、延迟 22 拍、无陈旧输出、sat_cnt=0 | PASS |
-| tb_fft64 | 同上，延迟 26 拍 | PASS |
+| tb_fft64 | 6 用例 × 8 帧逐位（连续/气泡/中途复位）、延迟 26 拍、无陈旧输出、sat_cnt=0 | PASS |
 
 日志：`$TMPDIR/dspcma_verilator/*.run.log`。说明：仿真文件集用 `rtl/sim/dsp_mult3_sim.v` 行为乘法模型；综合版 DSP48E2 原语文件仅进入 Vivado 文件集（Verilator 无 Xilinx 单元库，lint 该文件时仅报 DSP48E2 未定义，属预期）。
 
@@ -82,15 +85,15 @@ vivado -mode batch -source scripts/vivado/run_impl.tcl -tclargs fft32_top
 vivado -mode batch -source scripts/vivado/run_impl.tcl -tclargs fft64_top
 ```
 
-- 补跑后应核对：xsim 日志 PASS；`results/vivado_impl_<top>/utilization.rpt`、`timing_summary.rpt`；setup/hold 均满足 4 ns（250 MHz）。补跑完成前**不宣称硬件验收完成**。
+- 补跑后应核对：`results/vivado_sim/` 下 4 份 xsim 日志 PASS；`results/vivado_impl_<top>/utilization.rpt`、`timing_summary.rpt`、`summary.txt`；setup/hold 均满足 4 ns（250 MHz），并**严格按 `summary.txt` 的 `device=` 字段如实区分并注明 xsim 与 Implementation 的实际运行器件型号**（若实验室机器使用 `VIVADO_DEVICE` 覆盖器件，绝不将其他型号数据冒充 `xcvu13p-flga2577-2-i`）。补跑完成前**不宣称硬件验收完成**。
 
 ## 6. 规则检查（AGENTS 7）
 
-命令：`python3 scripts/check_rules.py` → **7/7 PASS**（本批文档与正式运行落盘后复核）。覆盖：MATLAB 禁用 API（fft/ifft/dftmtx/cconv/fftfilt/工具箱均衡器）、核心模块 clear/clc/close all、绝对路径、综合源数据通路乘法 `*`（常量上下文放行）、仿真构造（initial/#/real/$任务）、交付完整性、结果元数据。
+命令：`python3 scripts/check_rules.py` → **7/7 PASS**；`python3 scripts/check_dsp_interface.py` → **PASS（50 端口 / 15 参数）**；`verilator --lint-only --language 1364-2001` → **0 错误 0 警告**。覆盖：MATLAB 禁用 API（fft/ifft/dftmtx/cconv/fftfilt/工具箱均衡器）、核心模块 clear/clc/close all、绝对路径、综合源数据通路乘法 `*`（常量上下文放行）、仿真构造（initial/#/real/$任务）、交付完整性、结果元数据。
 
-## 7. Octave 检查 —— **NOT_RUN**
+## 7. Octave 交叉检查 —— **PASS**
 
-本机无 Octave；MATLAB 为正式验证工具，Octave 交叉检查不作为验收依据（AGENTS 7 允许缺工具时按 MATLAB 口径验收）。
+在 GNU Octave 11.3.0 下执行核心单元测试套件（`test_smoke` 5/5、`test_fft` 31/31、`test_twiddle` 4/4、`test_convolution` 25/25、`test_evm` 11/11、`test_cma_kernel` 17/17、`test_fixedpoint` 16/16、`test_io` 3/3 全通过）、Q10 定点模型 96 帧向量逐帧一致性核对（0 差异）及 `5/9/17/33/65` 全量 639,616 点抽头 U 型曲线复核（17/33/65 抽头结果与 MATLAB R2026b 逐位一致）。
 
 ## 8. 待办汇总
 

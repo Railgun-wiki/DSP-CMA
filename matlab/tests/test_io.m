@@ -71,7 +71,8 @@ runs = runs(~startsWith({runs.name}, '.'));
 rpath = '';
 rname = '';
 if ~isempty(runs)
-    [~, order] = sort([runs.datenum], 'descend');
+    [~, order] = sort({runs.name});
+    order = fliplr(order(:).');
     for k = 1:numel(order)
         cand = fullfile(rdir, runs(order(k)).name);
         if isfile(fullfile(cand, 'tests_summary.json')) && ...
@@ -102,7 +103,7 @@ else
     n_total_all = sum(cellfun(@(x) x.n_total, Tc));
     m = dspcma.io.load_json(fullfile(rpath, 'run_meta.json'));
     meta_ok = ~strcmp(m.data_sha256, 'unavailable') && ...
-        strlength(m.data_sha256) == 64;
+        numel(char(m.data_sha256)) == 64;
     sweep = dspcma.io.load_json(fullfile(rpath, 'metrics_tapsweep.json'));
     if isstruct(sweep.taps), sweep.taps = num2cell(sweep.taps); end
     taps_ok = iscell(sweep.taps) && numel(sweep.taps) == 3;

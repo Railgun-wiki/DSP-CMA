@@ -67,6 +67,16 @@ end
 end
 
 function h = sha_of(path)
+if exist('OCTAVE_VERSION', 'builtin')
+    fid = fopen(path, 'rb');
+    if fid == -1
+        error('DSPCMA:fixedpoint:cannotOpen', '无法打开 %s', path);
+    end
+    b = fread(fid, Inf, 'uint8=>char').';
+    fclose(fid);
+    h = lower(hash('sha256', b));
+    return;
+end
 java_sha = java.security.MessageDigest.getInstance('SHA-256');
 fid = fopen(path, 'rb');
 if fid == -1

@@ -52,15 +52,19 @@ for N = [32 64]
     add(sprintf('%d点1/4音谱线', N), v(peak_bin) >= 88 && max(v([1:peak_bin-1, peak_bin+1:end])) <= 2.5, ...
         sprintf('peak=%.1f 其他max=%.1f', v(peak_bin), max(v([1:peak_bin-1, peak_bin+1:end]))));
 
-    % ---- 随机 vs 浮点 ----
+    % ---- 随机 vs 浮点（复数模 + 单分量误差） ----
     max_abs = 0;
+    max_comp = 0;
     for f = 1:20
         X = randi([-100 100], N, 1) + 1j * randi([-100 100], N, 1);
         [Y, ~] = dspcma.fixedpoint.fft_fixed_model(X, N);
         Yf = dspcma.fft.my_fft(double(X)) / N;
-        max_abs = max(max_abs, max(abs(double(Y) - Yf)));
+        diff = double(Y) - Yf;
+        max_abs = max(max_abs, max(abs(diff)));
+        max_comp = max(max_comp, max(max(abs(real(diff))), max(abs(imag(diff)))));
     end
     add(sprintf('%d点随机vs浮点<=2LSB', N), max_abs <= 2, sprintf('%.3f LSB', max_abs));
+    add(sprintf('%d点随机单分量<=1LSB', N), max_comp <= 1, sprintf('%.3f LSB', max_comp));
 
     % ---- 极值饱和 ----
     X = -128 * ones(N, 1);
@@ -94,6 +98,6 @@ add('Q15量化范围与特殊因子', ok_q, '[-32767,32767] + spec');
 % ---- RTL 表生成 ----
 info = dspcma.fixedpoint.gen_rtl_tables(cfg);
 txt = fileread(info.file);
-add('RTL表文件生成', contains(txt, 'fft_tw32') && contains(txt, 'fft_tw64') ...
-    && contains(txt, '`ifndef FFT_TWIDDLE_TABLES_VH'), info.sha256(1:12));
+add('RTL表文件生成', ~isempty(strfind(txt, 'fft_tw32')) && ~isempty(strfind(txt, 'fft_tw64')) ...
+    && ~isempty(strfind(txt, '`ifndef FFT_TWIDDLE_TABLES_VH')), info.sha256(1:12));
 end

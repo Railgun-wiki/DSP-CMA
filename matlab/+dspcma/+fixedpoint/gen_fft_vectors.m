@@ -60,9 +60,16 @@ for N = [32, 64]
         f_exp = fullfile(out_dir, sprintf('fft%d_exp_%s.mem', N, name));
         write_frames(f_in, Xin, N);
         write_frames(f_exp, Xexp, N);
+        if strcmp(out_dir, cfg.rtl_vectors_dir)
+            rec_in = sprintf('rtl/tb/vectors/fft%d_in_%s.mem', N, name);
+            rec_exp = sprintf('rtl/tb/vectors/fft%d_exp_%s.mem', N, name);
+        else
+            rec_in = f_in;
+            rec_exp = f_exp;
+        end
         cases(end+1) = struct('name', sprintf('fft%d_%s', N, name), ...
             'desc', sprintf('N=%d %s', N, defs{c, 2}), ...
-            'file_in', f_in, 'file_exp', f_exp, ...
+            'file_in', rec_in, 'file_exp', rec_exp, ...
             'sha_in', file_sha(f_in), 'sha_exp', file_sha(f_exp), ...
             'n_frames', frames_per_case, 'saturations', sat_total); %#ok<AGROW>
         fprintf('  fft%d_%s: %d 帧, 饱和 %d 次\n', N, name, frames_per_case, sat_total);
@@ -125,6 +132,16 @@ end
 end
 
 function h = file_sha(path)
+if exist('OCTAVE_VERSION', 'builtin')
+    fid = fopen(path, 'rb');
+    if fid == -1
+        error('DSPCMA:fixedpoint:cannotOpen', '无法打开 %s', path);
+    end
+    b = fread(fid, Inf, 'uint8=>char').';
+    fclose(fid);
+    h = lower(hash('sha256', b));
+    return;
+end
 java_sha = java.security.MessageDigest.getInstance('SHA-256');
 fid = fopen(path, 'rb');
 if fid == -1

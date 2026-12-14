@@ -7,20 +7,20 @@ module dsp_mult3 (
     input  wire               rst,
     input  wire               en,
     input  wire signed [15:0] a,
-    input  wire signed [15:0] b,
-    output reg  signed [30:0] p
+    input  wire signed [17:0] b,
+    output reg  signed [32:0] p
 );
-    reg signed [31:0] d1, d2;
+    reg signed [33:0] d1, d2;
 
     always @(posedge clk) begin
         if (rst) begin
-            d1 <= 32'sd0;
-            d2 <= 32'sd0;
-            p  <= 31'sd0;
+            d1 <= 34'sd0;
+            d2 <= 34'sd0;
+            p  <= 33'sd0;
         end else if (en) begin
             d1 <= a * b;
             d2 <= d1;
-            p  <= d2[30:0];
+            p  <= d2[32:0];
         end
     end
 endmodule

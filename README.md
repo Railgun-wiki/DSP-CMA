@@ -62,10 +62,10 @@ bash scripts/vivado/run_all.sh fft32_top fft64_top
 | B03 快速卷积（用户指定信号/滤波器） | PASS | 同上 + `metrics_conv_demo.json`（OLA/OLS vs 直接 ≈ 4e-16） |
 | B04 重叠相加/保留边界 | PASS | 18 项边界用例（非整块/单点/长滤波器/尾部冲刷） |
 | B05 双偏振 4QAM 频域 CMA + DD-EVM | PASS | `metrics_tapsweep.json`、星座图/收敛曲线、`cma_outputs.mat`、`metrics_phase_diagnosis.json` |
-| B06 抽头长度 17/33/65 对照 | PASS | 同上（含解析圆环下限分析） |
-| H01–H03 全并行 32/64 点 RTL | PASS（功能仿真） | Verilator 回归 4 TB 全 PASS |
-| H04 3 拍乘法器原语（DSP48E2） | PASS（功能仿真） | `tb_dsp_mult3`（延迟=3 拍，2000 组逐位） |
-| H05 与 MATLAB 参考结果对比 | PASS（Verilator）/ BLOCKED（xsim） | 逐位一致；xsim 补跑命令已交付 |
+| B06 抽头长度 17/33/65 对照（含 5/9 短抽头 U 型补充） | PASS | 同上（5/9 过短退化 → 17/33 适中最优 → 65 过长失调） |
+| H01–H03 全并行 32/64 点 RTL（内部 Q10 18-bit + 特殊因子旁路） | PASS（功能仿真） | Verilator 5.054 回归 4 TB 全 PASS（136 / 392 DSP，旁路节省 57.5% / 49.0%） |
+| H04 3 拍乘法器原语（DSP48E2 内部 AREG=BREG=MREG=PREG=1） | PASS（功能仿真） | `tb_dsp_mult3`（16×18→33 bit，延迟=3 拍，2000 组随机+极值逐位） |
+| H05 与 MATLAB 参考结果对比 | PASS（Verilator）/ BLOCKED（xsim） | 逐位一致（复数模误差 0.699 LSB / 单分量 0.500 LSB）；xsim 补跑脚本已交付 |
 | H06 xcvu13p 250 MHz Implementation | BLOCKED（本机无 Vivado） | `scripts/vivado/` 可重建 Tcl |
 | D01 中文报告与汇报材料 | PASS | `docs/report.md`、`docs/presentation.md` |
 

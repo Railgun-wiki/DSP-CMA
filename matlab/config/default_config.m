@@ -27,7 +27,8 @@ cfg.Rx = 2;                              % X 偏振 CMA 半径 R
 cfg.Ry = 2;                              % Y 偏振 CMA 半径 R
 
 % ---------- 实验设计 ----------
-cfg.tap_sweep = [17 33 65];              % 抽头长度对照实验
+cfg.tap_sweep = [17 33 65];              % 主表抽头长度对照实验（AGENTS 4.3 默认口径）
+cfg.tap_sweep_short = [5 9];             % 短抽头补充对照（与 17/33/65 构成完整 U 型曲线，不影响主表口径）
 cfg.eval_len = 131072;                   % 尾部评估窗长度（精确点数）
 cfg.calib_len = 131072;                  % 评估窗之前的独立校准段长度
 cfg.ideal_4qam = [1+1j; 1-1j; -1+1j; -1-1j];   % 理想 4QAM 星座（|p| = sqrt(2)）

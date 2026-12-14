@@ -25,7 +25,17 @@ meta.sha256 = file_sha256(cfg.data_mat);
 end
 
 function h = file_sha256(path)
-%FILE_SHA256 流式计算文件 SHA-256（不依赖外部工具）。
+%FILE_SHA256 流式计算文件 SHA-256（兼容 MATLAB JVM 与 GNU Octave）。
+if exist('OCTAVE_VERSION', 'builtin')
+    fid = fopen(path, 'rb');
+    if fid == -1
+        error('DSPCMA:io:cannotOpen', '无法打开 %s', path);
+    end
+    b = fread(fid, Inf, 'uint8=>char').';
+    fclose(fid);
+    h = lower(hash('sha256', b));
+    return;
+end
 java_sha = java.security.MessageDigest.getInstance('SHA-256');
 fid = fopen(path, 'rb');
 if fid == -1

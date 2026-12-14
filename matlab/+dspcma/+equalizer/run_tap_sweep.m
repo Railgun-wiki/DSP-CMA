@@ -60,8 +60,10 @@ res.taps = struct('tap_len', {}, 'N_fft', {}, 'seg_num', {}, 'clk_num', {}, ...
     'modulus_sq_x', {}, 'modulus_sq_y', {}, ...
     'excess_evm_pct_x', {}, 'excess_evm_pct_y', {});
 res.cost = struct();
-if numel(cfg.tap_sweep) >= 2
-    tap_plot = cfg.tap_sweep(2);     % 默认 33（配置顺序 17/33/65）
+if isfield(cfg, 'tap_len') && ismember(cfg.tap_len, cfg.tap_sweep)
+    tap_plot = cfg.tap_len;          % 默认 33（主表配置顺序 17/33/65）
+elseif numel(cfg.tap_sweep) >= 2
+    tap_plot = cfg.tap_sweep(2);
 else
     tap_plot = cfg.tap_sweep(1);
 end
@@ -183,6 +185,57 @@ ylabel('DD-EVM (%)');
 title('不同抽头长度均衡后 DD-EVM（评估窗 131072 点）');
 dspcma.io.save_figure(fig, fullfile(out_dir, 'tapsweep_evm.png'));
 
+% ---- 短抽头补充对照（5/9 vs 17/33/65 完整 U 型曲线，不影响既有主表口径） ----
+if isfield(cfg, 'tap_sweep_short') && ~isempty(cfg.tap_sweep_short)
+    res.taps_short = res.taps([]);
+    for si = 1:numel(cfg.tap_sweep_short)
+        ts_len = cfg.tap_sweep_short(si);
+        cfg_s = cfg;
+        cfg_s.tap_len = ts_len;
+        t0 = tic;
+        runS = dspcma.equalizer.cma_freq_run(rx, ry, cfg_s);
+        t_s = toc(t0);
+        afterS = pol_metrics(runS.zx, runS.zy, ca, ev, cfg.ideal_4qam);
+        costS = dspcma.metrics.cma_cost(runS.errx, runS.erry, cfg.seg_len, cfg.par_num);
+        finS = all(isfinite(runS.zx)) && all(isfinite(runS.zy));
+        rhoS = dspcma.metrics.pol_degeneracy(afterS.x.s, afterS.y.s);
+        res.taps_short(si) = orderfields(struct( ...
+            'tap_len', ts_len, 'N_fft', runS.N_fft, 'seg_num', runS.seg_num, ...
+            'clk_num', runS.clk_num, 'dropped', runS.dropped, 'runtime_s', t_s, ...
+            'after', strip_samples(afterS), ...
+            'calib', struct('x', afterS.x.cal, 'y', afterS.y.cal), ...
+            'rho', rhoS, 'finite', finS, 'cost_last', costS.cost_total(end), ...
+            'final_tap_rms', sqrt(mean(abs(runS.final.xx).^2)), ...
+            'modulus_sq_x', mean(abs(runS.zx(ev)).^2), ...
+            'modulus_sq_y', mean(abs(runS.zy(ev)).^2), ...
+            'excess_evm_pct_x', afterS.x.evm_pct - res.ring_floor_evm_pct, ...
+            'excess_evm_pct_y', afterS.y.evm_pct - res.ring_floor_evm_pct));
+        res.cost.(sprintf('tap%d', ts_len)) = costS;
+    end
+    all_taps_struct = [res.taps_short(:); res.taps(:)].';
+    [~, ord_u] = sort([all_taps_struct.tap_len]);
+    all_taps_struct = all_taps_struct(ord_u);
+    res.taps_ucurve = all_taps_struct;
+
+    fig = figure('Visible', 'off', 'Position', [80 80 920 460]);
+    u_lens = [all_taps_struct.tap_len];
+    u_pct_x = arrayfun(@(e) e.after.x.evm_pct, all_taps_struct);
+    u_pct_y = arrayfun(@(e) e.after.y.evm_pct, all_taps_struct);
+    idx_x = 1:numel(u_lens);
+    plot(idx_x, u_pct_x, '-o', 'Color', [0.85 0.25 0.2], 'LineWidth', 1.6, 'MarkerFaceColor', [0.85 0.25 0.2]);
+    hold on;
+    plot(idx_x, u_pct_y, '-s', 'Color', [0.2 0.4 0.85], 'LineWidth', 1.6, 'MarkerFaceColor', [0.2 0.4 0.85]);
+    yline(res.ring_floor_evm_pct, ':', sprintf('条件圆环参考 %.2f%%', res.ring_floor_evm_pct), 'Color', [0.3 0.3 0.3]);
+    xticks(idx_x);
+    xticklabels(arrayfun(@(t) sprintf('tap=%d', t), u_lens, 'UniformOutput', false));
+    grid on;
+    xlabel('FIR 抽头长度 L');
+    ylabel('DD-EVM (%)');
+    title('完整抽头长度对照 U 型曲线（5/9 过短退化 — 17/33 适中最优 — 65 过长失调）');
+    legend({'X 偏振 DD-EVM', 'Y 偏振 DD-EVM'}, 'Location', 'northeast');
+    dspcma.io.save_figure(fig, fullfile(out_dir, 'tapsweep_ucurve.png'));
+end
+
 % ---- 信道诊断 (双偏振, F05/F04 整改: 随正式运行落盘) ----
 res.diag = dspcma.equalizer.channel_diagnosis(cfg, zx_plot, zy_plot, out_dir);
 
@@ -199,6 +252,12 @@ end
 res_save = res;
 if ~isempty(res_save.taps) && isstruct(res_save.taps)
     res_save.taps = num2cell(res_save.taps);
+end
+if isfield(res_save, 'taps_short') && ~isempty(res_save.taps_short) && isstruct(res_save.taps_short)
+    res_save.taps_short = num2cell(res_save.taps_short);
+end
+if isfield(res_save, 'taps_ucurve') && ~isempty(res_save.taps_ucurve) && isstruct(res_save.taps_ucurve)
+    res_save.taps_ucurve = num2cell(res_save.taps_ucurve);
 end
 dspcma.io.save_json(fullfile(out_dir, 'metrics_tapsweep.json'), res_save);
 end

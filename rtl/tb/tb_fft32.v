@@ -221,7 +221,8 @@ module tb_fft32;
         rst = 0;
         @(negedge clk);
 
-        run_case(4, 0);
+        for (ci = 0; ci < 6; ci = ci + 1)
+            run_case(ci, ci == 0);
 
         if (errors == 0)
             $display("TB_FFT32 PASS (逐位一致, 延迟=%0d 拍, 气泡, 中途复位, sat_cnt=%0d)",
