@@ -311,97 +311,83 @@ async function main() {
       continue;
     }
 
-    // OPT-WITH-CODE: 5-STAGE PIPELINE + LEFT 3 POINTS + RIGHT CODE + FORMULA
-    if (item.layout === 'opt-with-code') {
-      const bW = 2.22, bGap = 0.25;
-      item.stages.forEach((st, i) => {
-        const bx = 0.62 + i * (bW + bGap);
-        slide.addShape('roundRect', { x: bx, y: 1.18, w: bW, h: 1.24, rectRadius: 0.12, fill: { color: C.greenWash }, line: { color: C.greenLine, width: 0.8 } });
-        slide.addText(st.tag, { x: bx + 0.14, y: 1.26, w: bW - 0.28, h: 0.22, fontFace: FONT, fontSize: 11.5, bold: true, color: C.muted, margin: 0 });
-        slide.addText(st.bits, { x: bx + 0.14, y: 1.50, w: bW - 0.28, h: 0.36, fontFace: FONT, fontSize: 16.5, bold: true, color: C.green, margin: 0 });
-        slide.addText(st.detail, { x: bx + 0.14, y: 1.92, w: bW - 0.28, h: 0.36, fontFace: FONT, fontSize: 12.2, color: C.ink80, margin: 0 });
-        if (i < 4) {
-          slide.addText('→', { x: bx + bW + 0.01, y: 1.62, w: 0.24, h: 0.30, fontFace: FONT, fontSize: 15, bold: true, color: C.green, align: 'center', margin: 0 });
-        }
-      });
-
-      const slotH = 1.12;
-      item.columns.forEach((c, i) => {
-        const cy = 2.60 + i * slotH;
-        addRule(slide, 0.62, cy, 5.82, 0.024, C.greenLine);
-        slide.addText(c.title, { x: 0.62, y: cy + 0.08, w: 5.82, h: 0.30, fontFace: FONT, fontSize: 15, bold: true, color: C.green, margin: 0 });
-        slide.addText(c.desc, { x: 0.62, y: cy + 0.40, w: 5.82, h: 0.66, fontFace: FONT, fontSize: 12.6, color: C.ink80, lineSpacingMultiple: 1.25, margin: 0 });
-      });
-
-      addCodePanel(slide, item.codeBlock, 6.70, 2.60, 6.02, 3.36, 9.0);
-      addFormulaBox(slide, eqMap, item.id, item.formulaText, 0.62, 6.12, 12.10, 0.90);
-      continue;
-    }
-
-    // FIG-CODE-LEFT + LIST-RIGHT (Slide 10: Structure)
-    if (item.layout === 'fig-code-left-list-right') {
-      await addFigure(slide, item.figureFile, 0.56, 1.16, 7.35, 3.68);
-      addCodePanel(slide, item.codeBlock, 0.56, 4.94, 7.35, 2.18, 8.8);
-      const rx = 8.18, rw = 4.55;
-      const count = item.columns.length;
-      const slotH = 5.92 / count;
+    // SLIDE 10 (fig-left-list-right): Full-height left schematic + right 3 points
+    if (item.layout === 'fig-left-list-right') {
+      await addFigure(slide, item.figureFile, 0.56, 1.18, 7.22, 5.88);
+      const rx = 8.06, rw = 4.68;
+      const slotH = 1.92;
       item.columns.forEach((col, i) => {
-        const cy = 1.20 + i * slotH;
+        const cy = 1.24 + i * slotH;
         addRule(slide, rx, cy, rw, 0.026, C.greenLine);
-        slide.addText(col.title, { x: rx, y: cy + 0.10, w: rw, h: 0.32, fontFace: FONT, fontSize: 15.2, bold: true, color: C.green, margin: 0 });
-        slide.addText(col.desc, { x: rx, y: cy + 0.46, w: rw, h: slotH - 0.52, fontFace: FONT, fontSize: 13.0, color: C.ink80, lineSpacingMultiple: 1.26, margin: 0 });
+        slide.addText(col.title, { x: rx, y: cy + 0.12, w: rw, h: 0.34, fontFace: FONT, fontSize: 16.0, bold: true, color: C.green, margin: 0 });
+        slide.addText(col.desc, { x: rx, y: cy + 0.50, w: rw, h: 1.26, fontFace: FONT, fontSize: 13.6, color: C.ink80, lineSpacingMultiple: 1.30, margin: 0 });
       });
       continue;
     }
 
-    // ACC-VERIFY-SPLIT: Left three-line table + 2 metrics, Right code
-    if (item.layout === 'acc-verify-split') {
-      const tx = 0.62, ty = 1.24, tw = 5.82;
+    // SLIDE 11 (wiring-code-split): Left 3 wiring points + Right full code
+    if (item.layout === 'wiring-code-split') {
+      const lw = 4.92;
+      const slotH = 1.92;
+      item.columns.forEach((col, i) => {
+        const cy = 1.26 + i * slotH;
+        addRule(slide, 0.62, cy, lw, 0.026, C.greenLine);
+        slide.addText(col.title, { x: 0.62, y: cy + 0.12, w: lw, h: 0.34, fontFace: FONT, fontSize: 15.8, bold: true, color: C.green, margin: 0 });
+        slide.addText(col.desc, { x: 0.62, y: cy + 0.50, w: lw, h: 1.24, fontFace: FONT, fontSize: 13.4, color: C.ink80, lineSpacingMultiple: 1.28, margin: 0 });
+      });
+      addCodePanel(slide, item.codeBlock, 5.84, 1.26, 6.88, 5.74, 10.2);
+      continue;
+    }
+
+    // SLIDE 12 (opt-fig-top): Top dual pure-data chart + Bottom 3 cols + Formula
+    if (item.layout === 'opt-fig-top') {
+      await addFigure(slide, item.figureFile, 0.56, 1.16, 12.21, 3.24);
+      const colW = 3.84, gap = 0.29;
+      item.columns.forEach((c, i) => {
+        const cx = 0.62 + i * (colW + gap);
+        addRule(slide, cx, 4.54, colW, 0.026, C.greenLine);
+        slide.addText(c.title, { x: cx, y: 4.64, w: colW, h: 0.32, fontFace: FONT, fontSize: 15.5, bold: true, color: C.green, margin: 0 });
+        slide.addText(c.desc, { x: cx, y: 4.98, w: colW, h: 1.00, fontFace: FONT, fontSize: 13.0, color: C.ink80, lineSpacingMultiple: 1.26, margin: 0 });
+      });
+      addFormulaBox(slide, eqMap, item.id, item.formulaText, 0.62, 6.12, 12.10, 0.88);
+      continue;
+    }
+
+    // SLIDE 13 (acc-fig-table): Left 3x2 Test Waveforms + Right Error Table & 2 Metrics
+    if (item.layout === 'acc-fig-table') {
+      await addFigure(slide, item.figureFile, 0.56, 1.16, 6.26, 5.90);
+
+      const tx = 7.06, ty = 1.24, tw = 5.68;
       addRule(slide, tx, ty, tw, 0.030, C.ink);
-      slide.addText('向量名', { x: tx + 0.04, y: ty + 0.07, w: 1.14, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, margin: 0 });
-      slide.addText('激励场景', { x: tx + 1.22, y: ty + 0.07, w: 1.78, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, margin: 0 });
-      slide.addText('验证目标', { x: tx + 3.04, y: ty + 0.07, w: 2.74, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, margin: 0 });
+      slide.addText('测试信号', { x: tx + 0.04, y: ty + 0.07, w: 2.18, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, margin: 0 });
+      slide.addText('32 点 (LSB)', { x: tx + 2.24, y: ty + 0.07, w: 1.16, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, align: 'right', margin: 0 });
+      slide.addText('64 点 (LSB)', { x: tx + 3.44, y: ty + 0.07, w: 1.16, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, align: 'right', margin: 0 });
+      slide.addText('定点/饱和', { x: tx + 4.64, y: ty + 0.07, w: 1.00, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, align: 'right', margin: 0 });
       addRule(slide, tx, ty + 0.37, tw, 0.016, C.ink);
 
-      const trH = 0.55;
-      item.datasets.forEach((d, i) => {
+      const trH = 0.54;
+      item.errorRows.forEach((r, i) => {
         const ry = ty + 0.40 + i * trH;
-        if (d.highlight) {
+        if (r.highlight) {
           slide.addShape('rect', { x: tx, y: ry, w: tw, h: trH, fill: { color: C.greenWash }, line: { color: C.greenWash, width: 0 } });
         }
         if (i > 0) addRule(slide, tx, ry, tw, 0.012, C.line);
-        slide.addText(d.name, { x: tx + 0.04, y: ry + 0.12, w: 1.14, h: 0.28, fontFace: 'DejaVu Sans Mono', fontSize: 10.6, bold: true, color: C.greenDeep, margin: 0 });
-        slide.addText(d.label, { x: tx + 1.22, y: ry + 0.12, w: 1.78, h: 0.28, fontFace: FONT, fontSize: 11.8, bold: true, color: C.ink, margin: 0 });
-        slide.addText(d.desc, { x: tx + 3.04, y: ry + 0.12, w: 2.74, h: 0.32, fontFace: FONT, fontSize: 11.4, color: C.ink80, margin: 0 });
+        slide.addText(r.label, { x: tx + 0.04, y: ry + 0.13, w: 2.18, h: 0.28, fontFace: FONT, fontSize: 11.6, bold: true, color: C.ink, margin: 0 });
+        slide.addText(r.err32, { x: tx + 2.24, y: ry + 0.13, w: 1.16, h: 0.28, fontFace: 'DejaVu Sans Mono', fontSize: 11.0, bold: true, color: C.greenDeep, align: 'right', margin: 0 });
+        slide.addText(r.err64, { x: tx + 3.44, y: ry + 0.13, w: 1.16, h: 0.28, fontFace: 'DejaVu Sans Mono', fontSize: 11.0, bold: true, color: C.greenDeep, align: 'right', margin: 0 });
+        slide.addText(r.fixed, { x: tx + 4.64, y: ry + 0.13, w: 1.00, h: 0.28, fontFace: 'DejaVu Sans Mono', fontSize: 11.0, bold: true, color: C.greenDeep, align: 'right', margin: 0 });
       });
-      addRule(slide, tx, ty + 0.40 + item.datasets.length * trH, tw, 0.030, C.ink);
+      addRule(slide, tx, ty + 0.40 + item.errorRows.length * trH, tw, 0.030, C.ink);
 
-      const mW = 2.82, mY = 5.18, mH = 1.84;
+      const mW = 2.75, mY = 5.14, mH = 1.90;
       item.metrics.forEach((m, i) => {
-        const mx = 0.62 + i * (mW + 0.18);
+        const mx = tx + i * (mW + 0.18);
         slide.addShape('roundRect', { x: mx, y: mY, w: mW, h: mH, rectRadius: 0.12, fill: { color: C.greenWash }, line: { color: C.greenWash, width: 0 } });
-        slide.addShape('rect', { x: mx, y: mY, w: 0.08, h: mH, fill: { color: C.green }, line: { color: C.green, width: 0 } });
-        slide.addText(m.tag, { x: mx + 0.20, y: mY + 0.14, w: mW - 0.30, h: 0.24, fontFace: FONT, fontSize: 11.5, bold: true, color: C.muted, margin: 0 });
-        slide.addText(m.value, { x: mx + 0.20, y: mY + 0.44, w: mW - 0.30, h: 0.46, fontFace: FONT, fontSize: 22, bold: true, color: C.green, margin: 0 });
-        slide.addText(m.desc, { x: mx + 0.20, y: mY + 0.96, w: mW - 0.30, h: 0.78, fontFace: FONT, fontSize: 12.0, color: C.ink80, lineSpacingMultiple: 1.25, margin: 0 });
+        addRule(slide, mx, mY, 0.06, mH, C.green);
+        slide.addText(m.tag, { x: mx + 0.18, y: mY + 0.14, w: mW - 0.28, h: 0.24, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, margin: 0 });
+        slide.addText(m.value, { x: mx + 0.18, y: mY + 0.42, w: mW - 0.28, h: 0.44, fontFace: FONT, fontSize: 21, bold: true, color: C.green, margin: 0 });
+        slide.addText(m.desc, { x: mx + 0.18, y: mY + 0.92, w: mW - 0.28, h: 0.86, fontFace: FONT, fontSize: 11.6, color: C.ink80, lineSpacingMultiple: 1.25, margin: 0 });
       });
-
-      addCodePanel(slide, item.codeBlock, 6.70, 1.22, 6.02, 5.80, 9.6);
-      continue;
-    }
-
-    // TIMING-VERIFY-SPLIT: Left dual figure + Right 3 points + code
-    if (item.layout === 'timing-verify-split') {
-      await addFigure(slide, item.figureFile, 0.56, 1.18, 6.84, 5.88);
-      const rx = 7.66, rw = 5.08;
-      const slotH = 1.04;
-      item.columns.forEach((c, i) => {
-        const cy = 1.20 + i * slotH;
-        addRule(slide, rx, cy, rw, 0.024, C.greenLine);
-        slide.addText(c.title, { x: rx, y: cy + 0.06, w: rw, h: 0.28, fontFace: FONT, fontSize: 14.2, bold: true, color: C.green, margin: 0 });
-        slide.addText(c.desc, { x: rx, y: cy + 0.36, w: rw, h: 0.62, fontFace: FONT, fontSize: 12.2, color: C.ink80, lineSpacingMultiple: 1.24, margin: 0 });
-      });
-      addCodePanel(slide, item.codeBlock, rx, 4.42, rw, 2.64, 8.4);
       continue;
     }
 

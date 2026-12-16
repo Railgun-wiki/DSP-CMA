@@ -20,6 +20,8 @@ const figureFiles = {
   fig2: 'media/fig2_fpga_impl_verification.png',
   fig3: 'media/fig3_fpga_hardware_schematic.png',
   fig4: 'media/fig4_fpga_timing_res.png',
+  fig5: 'media/fig5_fpga_opt_flow.png',
+  fig6: 'media/fig6_fft_test_cases.png',
   eqDdEvm: 'media/eq_dd-evm.png',
   eqFixedpoint: 'media/eq_fixedpoint.png',
 };

@@ -162,45 +162,12 @@ function renderBody(item) {
     </>;
   }
 
-  if (item.layout === 'opt-with-code') {
-    return <>
-      <ol className="bit-pipeline">
-        {item.stages.map((st) => (
-          <li key={st.tag}>
-            <span className="bit-tag">{st.tag}</span>
-            <strong>{st.bits}</strong>
-            <p>{st.detail}</p>
-          </li>
-        ))}
-      </ol>
-      <div className="opt-mid">
-        <div className="opt-points">
-          {item.columns.map((c) => (
-            <div key={c.title}>
-              <b>{c.title}</b>
-              <p>{c.desc}</p>
-            </div>
-          ))}
-        </div>
-        <CodeBox block={item.codeBlock} compact />
-      </div>
-      {item.formulaFile && (
-        <div className="formula" style={{ marginTop: 14, minHeight: 62, padding: '10px 18px' }}>
-          <img className="formula-img" src={mediaSrc(item.formulaKey, item.formulaFile)} alt={item.formulaText} />
-        </div>
-      )}
-    </>;
-  }
-
-  if (item.layout === 'fig-code-left-list-right') {
+  if (item.layout === 'fig-left-list-right') {
     return <>
       <div className="split-fig-list">
-        <div className="left-stack">
-          <figure className="figure-side">
-            <img src={mediaSrc(item.figureKey, item.figureFile)} alt={item.figureAlt} />
-          </figure>
-          <CodeBox block={item.codeBlock} compact />
-        </div>
+        <figure className="figure-side-full">
+          <img src={mediaSrc(item.figureKey, item.figureFile)} alt={item.figureAlt} />
+        </figure>
         <ol className="side-list">
           {item.columns.map((col) => (
             <li key={col.title}>
@@ -213,24 +180,66 @@ function renderBody(item) {
     </>;
   }
 
-  if (item.layout === 'acc-verify-split') {
+  if (item.layout === 'wiring-code-split') {
     return <>
-      <div className="acc-grid">
-        <div className="acc-left">
+      <div className="wiring-split">
+        <ol className="side-list">
+          {item.columns.map((col) => (
+            <li key={col.title}>
+              <b>{col.title}</b>
+              <p>{col.desc}</p>
+            </li>
+          ))}
+        </ol>
+        <CodeBox block={item.codeBlock} />
+      </div>
+    </>;
+  }
+
+  if (item.layout === 'opt-fig-top') {
+    return <>
+      <figure className="figure-wide opt-chart-fig">
+        <img src={mediaSrc(item.figureKey, item.figureFile)} alt={item.figureAlt} />
+      </figure>
+      <div className="cols-3" style={{ marginTop: 18 }}>
+        {item.columns.map((c) => (
+          <div key={c.title}>
+            <b>{c.title}</b>
+            <p>{c.desc}</p>
+          </div>
+        ))}
+      </div>
+      {item.formulaFile && (
+        <div className="formula" style={{ marginTop: 16, minHeight: 62, padding: '10px 18px' }}>
+          <img className="formula-img" src={mediaSrc(item.formulaKey, item.formulaFile)} alt={item.formulaText} />
+        </div>
+      )}
+    </>;
+  }
+
+  if (item.layout === 'acc-fig-table') {
+    return <>
+      <div className="acc-split-lr">
+        <figure className="figure-side-full">
+          <img src={mediaSrc(item.figureKey, item.figureFile)} alt={item.figureAlt} />
+        </figure>
+        <div className="acc-right-col">
           <table className="academic-table">
             <thead>
               <tr>
-                <th>向量名</th>
-                <th>激励场景</th>
-                <th>验证目标</th>
+                <th>测试信号</th>
+                <th className="num-col">32 点误差 (LSB)</th>
+                <th className="num-col">64 点误差 (LSB)</th>
+                <th className="num-col">定点/饱和</th>
               </tr>
             </thead>
             <tbody>
-              {item.datasets.map((d) => (
-                <tr key={d.name} className={d.highlight ? 'row-hi' : ''}>
-                  <td><code>{d.name}</code></td>
-                  <td className="td-label">{d.label}</td>
-                  <td className="td-desc">{d.desc}</td>
+              {item.errorRows.map((r) => (
+                <tr key={r.label} className={r.highlight ? 'row-hi' : ''}>
+                  <td className="td-label">{r.label}</td>
+                  <td className="num-col"><code>{r.err32}</code></td>
+                  <td className="num-col"><code>{r.err64}</code></td>
+                  <td className="num-col"><code>{r.fixed}</code></td>
                 </tr>
               ))}
             </tbody>
@@ -244,28 +253,6 @@ function renderBody(item) {
               </div>
             ))}
           </div>
-        </div>
-        <CodeBox block={item.codeBlock} compact />
-      </div>
-    </>;
-  }
-
-  if (item.layout === 'timing-verify-split') {
-    return <>
-      <div className="timing-split-lr">
-        <figure className="timing-left-fig">
-          <img src={mediaSrc(item.figureKey, item.figureFile)} alt={item.figureAlt} />
-        </figure>
-        <div className="timing-right-stack">
-          <div className="opt-points">
-            {item.columns.map((c) => (
-              <div key={c.title}>
-                <b>{c.title}</b>
-                <p>{c.desc}</p>
-              </div>
-            ))}
-          </div>
-          <CodeBox block={item.codeBlock} compact />
         </div>
       </div>
     </>;
