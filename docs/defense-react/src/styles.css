@@ -4,15 +4,15 @@
   --green: #00561f;
   --green-deep: #003817;
   --green-dark: #092519;
-  --green-light: #9bdbaf;
-  --green-wash: #eaf4ed;
-  --green-line: #c7ded0;
+  --green-light: #f2c94c;
+  --green-wash: #f2f4f6;
+  --green-line: #cfd7df;
   --ink: #1d1d1f;
   --ink-80: #333333;
-  --muted: #505650;
-  --paper: #f3f6f3;
+  --muted: #4b5258;
+  --paper: #f7f8f9;
   --white: #ffffff;
-  --line: #dce4de;
+  --line: #dce1e6;
   color: var(--ink);
   background: var(--paper);
 }
@@ -83,7 +83,7 @@ button:disabled { opacity: .36; cursor: default; }
 .slide.paper { background: var(--paper); }
 .slide.dark {
   --ink: var(--white);
-  --muted: #d2e2d7;
+  --muted: #e4ece7;
   --line: #ffffff2e;
   --green: var(--green-light);
   --green-line: #ffffff38;
@@ -103,7 +103,7 @@ h1, h2, h3 { font-family: "SF Pro Display", "SF Pro Text", -apple-system, BlinkM
 h1 { font-size: clamp(30px, 3.3vw, 44px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 clamp(16px, 2.5vh, 26px); }
 p { font-size: clamp(16px, 1.35vw, 19px); font-weight: 400; line-height: 1.45; margin: 5px 0 0; }
 .caption { font-size: 14px; color: var(--muted); }
-code { font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace; font-size: 0.92em; padding: 3px 8px; border-radius: 6px; background: #ffffff18; color: var(--green-light); }
+code { font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace; font-size: 0.92em; padding: 3px 8px; border-radius: 6px; background: #ffffff18; color: var(--white); }
 
 /* Full-Width Figure Stage (Zero squishing!) */
 .figure-wide { margin: 0; text-align: center; }

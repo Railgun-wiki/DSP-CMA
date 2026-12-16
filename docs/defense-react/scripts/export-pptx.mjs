@@ -14,17 +14,17 @@ const C = {
   green: '00561F',
   greenDeep: '003817',
   greenDark: '092519',
-  greenLight: '9BDBAF',
-  greenWash: 'EAF4ED',
-  greenLine: 'C7DED0',
+  greenLight: 'F2C94C',
+  greenWash: 'F2F4F6',
+  greenLine: 'CFD7DF',
   ink: '1D1D1F',
   ink80: '333333',
-  muted: '505650',
-  darkMuted: 'D2E2D7',
-  darkLine: '355343',
-  paper: 'F3F6F3',
+  muted: '4B5258',
+  darkMuted: 'E4ECE7',
+  darkLine: '3A5648',
+  paper: 'F7F8F9',
   white: 'FFFFFF',
-  line: 'DCE4DE',
+  line: 'DCE1E6',
 };
 
 const FONT = 'Noto Sans CJK SC';
@@ -346,7 +346,7 @@ async function main() {
 
       const cx = 6.96, cw = 5.76;
       slide.addShape('roundRect', { x: cx, y: 1.66, w: cw, h: 4.18, rectRadius: 0.14, fill: { color: '113624' }, line: { color: C.darkLine, width: 1 } });
-      slide.addText('四条命令一键复现', { x: cx + 0.30, y: 1.88, w: cw - 0.60, h: 0.36, fontFace: FONT, fontSize: 16, bold: true, color: C.greenLight, margin: 0 });
+      slide.addText('完整实验复现步骤', { x: cx + 0.30, y: 1.88, w: cw - 0.60, h: 0.36, fontFace: FONT, fontSize: 16, bold: true, color: C.greenLight, margin: 0 });
       item.commands.forEach((cmd, i) => {
         const cy = 2.40 + i * 0.82;
         slide.addText(item.commandLabels[i], { x: cx + 0.30, y: cy, w: cw - 0.60, h: 0.24, fontFace: FONT, fontSize: 12.5, color: C.darkMuted, margin: 0 });

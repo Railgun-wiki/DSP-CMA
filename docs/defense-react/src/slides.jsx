@@ -209,7 +209,7 @@ function renderBody(item) {
           ))}
         </div>
         <div className="cmd-panel">
-          <h3>四条命令一键复现</h3>
+          <h3>完整实验复现步骤</h3>
           <ol className="cmd-list">
             {item.commands.map((cmd, idx) => (
               <li key={cmd}>

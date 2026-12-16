@@ -84,15 +84,15 @@ export const slidesData = [
     figureFile: 'fig_p4_freq_cma_arch.png',
     figureAlt: '2×2 蝶形双偏振频域 CMA 架构与 OLS 缓冲排布',
     flowSteps: [
-      { step: '① OLS 缓冲排布', desc: '当前 32 点 + L-1 历史补零至 FFT 长度 N' },
-      { step: '② 2×2 频域滤波', desc: '四支路不共轭相乘，IFFT 取前 32 点' },
-      { step: '③ 频域梯度更新', desc: 'μ·e·z 与 X* 相关取前 L 点，4 段更新' },
+      { step: '① OLS 缓冲排布', desc: '当前 32 点 | 中间补零 | 末尾 L-1 历史，凑足 FFT 长度 N' },
+      { step: '② 2×2 频域滤波', desc: '四支路不共轭相乘，IFFT 直接取前 32 点' },
+      { step: '③ 时域截断梯度更新', desc: 'IFFT 回时域截断前 L 点，4 段更新后补零再 FFT' },
     ],
     notes: [
-      '顺着图 (a)(b) 串讲前向 2×2 蝶形滤波和反馈频域梯度相关，如何做到零循环混叠。',
-      '说明与参考时域基线全量 63.96 万点比对误差 4.7e-16，衔接成员 2。',
+      '顺着图 (a)(b) 串讲前向 2×2 蝶形滤波和反馈频域梯度相关，强调回时域截断前 L 点再补零 FFT 的梯度约束。',
+      '说明 L=33 时 N=64、L=65 时历史区同步扩至 64 且 N=128；全量 63.96 万点比对误差 4.7e-16，衔接成员 2。',
     ],
-    source: 'matlab/+dspcma/+equalizer/cma_freq_domain.m',
+    source: 'matlab/+dspcma/+equalizer/cma_freq_run.m',
   },
   {
     id: 'constellation',
@@ -104,7 +104,7 @@ export const slidesData = [
     figureKey: 'figP5',
     figureFile: 'fig_p5_constellation_diag.png',
     figureAlt: '均衡前后星座对比及 z^4 滞后自相关诊断',
-    leadTitle: '圆环 ≠ 未收敛',
+    leadTitle: '星座呈圆环的原因',
     leadSub: 'CMA 仅约束幅度 |z|² ≈ R，对时变载波相位天然不敏感。',
     checks: [
       { label: '偏振分离', desc: '零延迟及 ±64 拍互相关 < 0.015，双偏振完全分离。' },
@@ -152,9 +152,9 @@ export const slidesData = [
     figureFile: 'fig_p6_p7_evm_tapsweep.png',
     figureAlt: '均衡前后 DD-EVM、5–65 抽头 U 型曲线与 CMA 收敛过程',
     tiers: [
-      { badge: '5 / 9 抽头 · 过短', desc: '未覆盖信道色散，残余 ISI 偏高', highlight: false },
-      { badge: '★ 17 / 33 抽头 · 最优', desc: 'FFT 长度 64，位于 U 型谷底兼顾效率', highlight: true },
-      { badge: '65 抽头 · 过长', desc: '梯度噪声增大，FFT 长度升至 128 耗时翻倍', highlight: false },
+      { badge: '5 / 9 抽头 · 过短', desc: '重叠 4/8，N_fft=64；未覆盖色散，残余 ISI 偏高', highlight: false },
+      { badge: '★ 17 / 33 抽头 · 最优', desc: '重叠 16/32，N_fft=64；位于 U 型谷底兼顾效率', highlight: true },
+      { badge: '65 抽头 · 过长', desc: '重叠同步扩至 64，N_fft=128；梯度噪声增大且耗时翻倍', highlight: false },
     ],
     notes: [
       '顶部三档点出 U 型权衡本质，底部满宽三子图清晰展示 EVM、代价 U 型曲线和收敛过程，衔接成员 3。',
@@ -177,8 +177,8 @@ export const slidesData = [
     ],
     columns: [
       {
-        title: '严格接口 + 零新增 DSP 提精度',
-        desc: '每级 1/2 缩放防溢出；内部扩至 Q10 填满 DSP48E2 18b B 口，单分量误差压至 0.500 LSB。',
+        title: '8 bit 接口与 18 bit 内部精度设计',
+        desc: '每级 1/2 缩放防溢出；全程 18 bit (Q10) 仅末级截回 8 bit，单分量最大误差 0.500 LSB。',
       },
       {
         title: 'MATLAB 整数模型逐级对齐 RTL',
@@ -205,9 +205,9 @@ export const slidesData = [
     figureFile: 'fig1_fft_pipeline_arch.png',
     figureAlt: '全并行 FFT 流水线架构与单级蝶形 4 拍内部对齐路径',
     columns: [
-      { title: '1. 四层模块化', desc: 'dsp_mult3 → bfly2 → core → top，零 IP 零 *' },
+      { title: '1. 四层模块化', desc: 'dsp_mult3 → bfly2 → core → top，不用 FFT IP 与 * 乘法' },
       { title: '2. 全并行吞吐', desc: '每级展开 N/2 蝶形，流水满载每拍一帧' },
-      { title: '3. 3 拍流水对齐', desc: 'DSP 内部 3 级寄存，±1/±j 旁路补 3 拍' },
+      { title: '3. 3 拍流水对齐', desc: 'DSP 内部 3 级寄存，前两级 0 DSP，±1/±j 旁路补 3 拍' },
       { title: '4. 独立 valid 链', desc: 'L = 4S+2（22/26 拍），数据自由运行防丢帧' },
     ],
     notes: [
@@ -233,7 +233,7 @@ export const slidesData = [
     notes: [
       '顶部三句点明实现机理，底部满宽图 2 清晰展示资源与时序；评委追问 xcvu13p 时如实说明脚本与约束已齐备。',
     ],
-    source: 'scripts/vivado/ · results/vivado_xcku5p_20261215/',
+    source: 'scripts/vivado/ · results/vivado_xcku5p_8b/',
   },
   {
     id: 'summary',
@@ -241,7 +241,7 @@ export const slidesData = [
     theme: 'dark',
     speaker: '成员 3',
     section: '总结与复现 · B01–H06',
-    title: '从无工具箱算法到 250 MHz 全并行硬件',
+    title: '从 MATLAB 算法到 250 MHz 全并行硬件',
     pillars: [
       { tag: '基础任务 · 80%', title: 'MATLAB 核心算法实现', desc: '并行 FFT · 手动旋转因子 · OLA/OLS · 2×2 频域 CMA · 同口径 DD-EVM' },
       { tag: '进阶任务 · 20%', title: 'Verilog 全并行硬件实现', desc: '四层模块化 · 3 拍 DSP48E2 流水 · Q10 精度优化 · 单 SLR 250 MHz 收敛' },
