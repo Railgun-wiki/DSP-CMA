@@ -5,6 +5,30 @@ import { tokenizeCode } from './code-highlight.js';
 const mediaRoot = import.meta.env.BASE_URL + 'media/';
 const mediaSrc = (key, file) => window.defenseMedia?.[key] ?? mediaRoot + file;
 
+function CodeBox({ block, compact = false }) {
+  const lines = tokenizeCode(block.code, block.lang);
+  return (
+    <div className={compact ? 'code-panel compact' : 'code-panel'}>
+      <div className="code-header">
+        <span className="code-file">{block.file}</span>
+        <span className="code-lang">{block.lang.toUpperCase()}</span>
+      </div>
+      <pre className="code-body">
+        {lines.map((toks, idx) => (
+          <div key={idx} className="code-line">
+            <span className="ln">{idx + 1}</span>
+            <span className="lc">
+              {toks.map((t, j) => (
+                <span key={j} className={'tok-' + t.type}>{t.text}</span>
+              ))}
+            </span>
+          </div>
+        ))}
+      </pre>
+    </div>
+  );
+}
+
 function renderBody(item) {
   if (item.layout === 'cover') {
     return <>
@@ -138,7 +162,7 @@ function renderBody(item) {
     </>;
   }
 
-  if (item.layout === 'bitwidth-arch') {
+  if (item.layout === 'opt-with-code') {
     return <>
       <ol className="bit-pipeline">
         {item.stages.map((st) => (
@@ -149,19 +173,101 @@ function renderBody(item) {
           </li>
         ))}
       </ol>
-      <div className="cols-2" style={{ marginTop: 28 }}>
-        {item.columns.map((c) => (
-          <div key={c.title}>
-            <b>{c.title}</b>
-            <p>{c.desc}</p>
-          </div>
-        ))}
+      <div className="opt-mid">
+        <div className="opt-points">
+          {item.columns.map((c) => (
+            <div key={c.title}>
+              <b>{c.title}</b>
+              <p>{c.desc}</p>
+            </div>
+          ))}
+        </div>
+        <CodeBox block={item.codeBlock} compact />
       </div>
       {item.formulaFile && (
-        <div className="formula">
+        <div className="formula" style={{ marginTop: 14, minHeight: 62, padding: '10px 18px' }}>
           <img className="formula-img" src={mediaSrc(item.formulaKey, item.formulaFile)} alt={item.formulaText} />
         </div>
       )}
+    </>;
+  }
+
+  if (item.layout === 'fig-code-left-list-right') {
+    return <>
+      <div className="split-fig-list">
+        <div className="left-stack">
+          <figure className="figure-side">
+            <img src={mediaSrc(item.figureKey, item.figureFile)} alt={item.figureAlt} />
+          </figure>
+          <CodeBox block={item.codeBlock} compact />
+        </div>
+        <ol className="side-list">
+          {item.columns.map((col) => (
+            <li key={col.title}>
+              <b>{col.title}</b>
+              <p>{col.desc}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </>;
+  }
+
+  if (item.layout === 'acc-verify-split') {
+    return <>
+      <div className="acc-grid">
+        <div className="acc-left">
+          <table className="academic-table">
+            <thead>
+              <tr>
+                <th>向量名</th>
+                <th>激励场景</th>
+                <th>验证目标</th>
+              </tr>
+            </thead>
+            <tbody>
+              {item.datasets.map((d) => (
+                <tr key={d.name} className={d.highlight ? 'row-hi' : ''}>
+                  <td><code>{d.name}</code></td>
+                  <td className="td-label">{d.label}</td>
+                  <td className="td-desc">{d.desc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="acc-metrics">
+            {item.metrics.map((m) => (
+              <div key={m.tag} className="metric-band">
+                <span className="band-tag">{m.tag}</span>
+                <strong>{m.value}</strong>
+                <p>{m.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <CodeBox block={item.codeBlock} compact />
+      </div>
+    </>;
+  }
+
+  if (item.layout === 'timing-verify-split') {
+    return <>
+      <div className="timing-split-lr">
+        <figure className="timing-left-fig">
+          <img src={mediaSrc(item.figureKey, item.figureFile)} alt={item.figureAlt} />
+        </figure>
+        <div className="timing-right-stack">
+          <div className="opt-points">
+            {item.columns.map((c) => (
+              <div key={c.title}>
+                <b>{c.title}</b>
+                <p>{c.desc}</p>
+              </div>
+            ))}
+          </div>
+          <CodeBox block={item.codeBlock} compact />
+        </div>
+      </div>
     </>;
   }
 

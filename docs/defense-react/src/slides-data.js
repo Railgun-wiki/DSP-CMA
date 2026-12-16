@@ -8,9 +8,9 @@ export const slidesData = [
     title: '双偏振频域 CMA 均衡与全并行硬件 FFT',
     lead: 'MATLAB 独立实现（80%） · Verilog 250 MHz 硬件 FFT（20%）',
     roadmap: [
-      { tag: '成员 1 · 基础算法', title: 'FFT / 快速卷积 / 频域 CMA', desc: '自编并行蝶形 · OLA/OLS · 2×2 频域均衡与梯度截断' },
-      { tag: '成员 2 · 实测实验', title: '星座图 / DD-EVM / 抽头对比', desc: '圆环原因分析 · 独立段校准 · 5–65 抽头效果对比' },
-      { tag: '成员 3 · 硬件实现', title: '定点位宽 / Verilog / 布局布线', desc: 'Q10 18 bit · DSP48E2 3 拍流水 · 250 MHz 时序验证' },
+      { tag: '第一部分 · 基础算法', title: 'FFT / 快速卷积 / 频域 CMA', desc: '自编并行蝶形 · OLA/OLS · 2×2 频域均衡与梯度截断' },
+      { tag: '第二部分 · 实测实验', title: '星座图 / DD-EVM / 抽头对比', desc: '圆环原因分析 · 独立段校准 · 5–65 抽头效果对比' },
+      { tag: '第三部分 · 硬件实现', title: '模块层级 / Q10 优化 / 250 MHz 实测', desc: '3 拍 DSP48E2 · 18 bit 防溢出 · 96 帧双层验证' },
     ],
     credit: ['三人分工汇报', '2026 年 12 月'],
     notes: [
@@ -24,7 +24,7 @@ export const slidesData = [
     layout: 'fig-top-2col',
     theme: 'white',
     speaker: '成员 1',
-    section: '成员 1 · 并行 FFT 与旋转因子（B01 / B02）',
+    section: '并行 FFT 与旋转因子',
     title: '基-2 DIT 并行蝶形与旋转因子对称复用',
     figureKey: 'figP2',
     figureFile: 'fig_p2_fft_twiddle.png',
@@ -50,7 +50,7 @@ export const slidesData = [
     layout: 'top-2col-fig-bottom',
     theme: 'paper',
     speaker: '成员 1',
-    section: '成员 1 · 快速卷积（B03 / B04）',
+    section: '快速卷积',
     title: '基于自编 FFT 的 OLA / OLS 分段快速卷积',
     figureKey: 'figP3',
     figureFile: 'fig_p3_conv_ola_ols.png',
@@ -78,7 +78,7 @@ export const slidesData = [
     layout: 'fig-top-arrow3',
     theme: 'white',
     speaker: '成员 1',
-    section: '成员 1 · 双偏振频域 CMA（B05 实现）',
+    section: '双偏振频域 CMA',
     title: '2×2 蝶形频域 CMA 滤波与梯度截断',
     figureKey: 'figP4',
     figureFile: 'fig_p4_freq_cma_arch.png',
@@ -99,7 +99,7 @@ export const slidesData = [
     layout: 'code-2col',
     theme: 'paper',
     speaker: '成员 1',
-    section: '成员 1 · 核心代码实现（B01 / B05）',
+    section: '核心代码实现',
     title: '自编按级并行 FFT 与 2×2 频域 CMA 核心代码',
     blocks: [
       {
@@ -146,7 +146,7 @@ end`,
     layout: 'fig-top-diag',
     theme: 'paper',
     speaker: '成员 2',
-    section: '成员 2 · 实测星座分析（B05）',
+    section: '实测星座分析',
     title: '实测均衡结果与星座圆环原因分析',
     figureKey: 'figP5',
     figureFile: 'fig_p5_constellation_diag.png',
@@ -167,7 +167,7 @@ end`,
     layout: 'pipeline-4step',
     theme: 'white',
     speaker: '成员 2',
-    section: '成员 2 · 评估流程设计（B05 指标）',
+    section: '评估流程设计',
     title: '独立校准冻结与判决导向 DD-EVM 评估流程',
     steps: [
       { num: '01', title: '前段独立校准', desc: '取评估窗前 131,072 点，只估标量增益和公共相位' },
@@ -193,7 +193,7 @@ end`,
     layout: 'top-tiers-fig-bottom',
     theme: 'paper',
     speaker: '成员 2',
-    section: '成员 2 · 抽头长度对比（B06）',
+    section: '抽头长度对比',
     title: '5–65 抽头同条件对比与 U 型变化原因',
     figureKey: 'figP67',
     figureFile: 'fig_p6_p7_evm_tapsweep.png',
@@ -213,7 +213,7 @@ end`,
     layout: 'code-2col',
     theme: 'white',
     speaker: '成员 2',
-    section: '成员 2 · 核心代码实现（B04 / B05）',
+    section: '核心代码实现',
     title: 'OLS 重叠保留卷积与独立校准 DD-EVM 评估',
     blocks: [
       {
@@ -254,188 +254,179 @@ end`,
     source: 'matlab/+dspcma/+convolution/ · +metrics/',
   },
   {
+    id: 'rtl-arch',
+    layout: 'fig-code-left-list-right',
+    theme: 'paper',
+    speaker: '成员 3',
+    section: '硬件结构',
+    title: 'Verilog 全并行 FFT 硬件结构',
+    figureKey: 'fig3',
+    figureFile: 'fig3_fpga_hardware_schematic.png',
+    figureAlt: 'FPGA 全并行基-2 DIT FFT 硬件原理框图与 bfly2 流水线',
+    codeBlock: {
+      file: 'rtl/fft/fft_radix2_core.v（循环展开蝶形布线）',
+      lang: 'verilog',
+      code: `generate
+  for (gs = 0; gs < S; gs = gs + 1) begin : g_stage
+    localparam integer HALF = (1 << gs), MB = (1 << (gs + 1));
+    for (gb = 0; gb < N/MB; gb = gb + 1) begin : g_blk
+      for (gj = 0; gj < HALF; gj = gj + 1) begin : g_bf
+        localparam [34:0] TW = (N == 32) ? fft_tw32(gs, gj) : fft_tw64(gs, gj);
+        bfly2 #(.SPEC(TW[34:32]), .WRE(TW[31:16]), .WIM(TW[15:0])) u_bf (
+          .clk(clk), .rst(rst), .en(1'b1), .a_re(a_r), .a_im(a_i),
+          .b_re(b_r), .b_im(b_i), .u_re(stg_re[OP]), .u_im(stg_im[OP]),
+          .v_re(stg_re[OQ]), .v_im(stg_im[OQ]));
+      end
+    end
+  end
+endgenerate`,
+    },
+    columns: [
+      { title: '1. DSP 配置为 3 拍', desc: 'dsp_mult3 例化 DSP48E2，打开输入、乘积和输出三级寄存器，单次乘法固定 3 拍，不用 * 运算符。' },
+      { title: '2. ±1、±j 旁路补时序', desc: '±1、±j 旋转因子不进乘法器，通过 3 级寄存器补齐拍数，再由输出寄存器合并，单级蝶形共 4 拍。' },
+      { title: '3. 循环展开蝶形布线', desc: '左下代码用三层 generate for 展开全部 S 级 × N/2 个蝶形与位倒序连线，无时分复用。' },
+      { title: '4. 总拍数', desc: '入口 1 拍 + S 级 × 4 拍 + 出口 1 拍，总延迟 L = 4S+2（32 点 22 拍 / 64 点 26 拍，II = 1 拍）。' },
+    ],
+    notes: [
+      '照着左侧框图和展开代码依次讲四点：DSP 配置 3 拍 → ±1/±j 走 3 级寄存器补时序并合并 → generate for 展开蝶形布线 → 总延迟 22/26 拍。',
+    ],
+    source: 'rtl/common/ · rtl/fft/',
+  },
+  {
     id: 'fixedpoint',
-    layout: 'bitwidth-arch',
+    layout: 'opt-with-code',
     theme: 'white',
     speaker: '成员 3',
-    section: '成员 3 · 定点架构设计（H02）',
-    title: '8 bit 全并行接口与匹配 DSP48E2 的 Q10 定点架构',
+    section: '硬件优化',
+    title: 'DSP 用量、精度与边界条件优化',
     stages: [
       { tag: '输入总线', bits: '8 bit / 分量', detail: '512 / 1024 bit' },
-      { tag: '内部数据', bits: '18 bit (Q10)', detail: '对齐 DSP B 口' },
-      { tag: '旋转因子', bits: '16 bit (Q15)', detail: '对齐 DSP A 口' },
-      { tag: '级间处理', bits: '×1/2 + RNE', detail: '防溢出无偏置' },
-      { tag: '输出总线', bits: '8 bit 饱和', detail: '饱和计数 = 0' },
+      { tag: '低位补零', bits: '18 bit (Q10)', detail: '直连 DSP B 口' },
+      { tag: '旋转因子', bits: '16 bit (Q15)', detail: '前两级 0 DSP' },
+      { tag: '级间位移', bits: '×1/2 + RNE', detail: '防溢出不截 8b' },
+      { tag: '输出截位', bits: '8 bit 饱和', detail: 'sat_cnt = 0' },
     ],
     columns: [
       {
-        title: '中间保留 18 bit (Q10) 不截回 8 bit',
-        desc: '如果每级都截回 8 bit，5/6 级下来误差会累积好几个 LSB；用 DSP48E2 的 18 bit B 口，入口补 10 个 0 扩成 Q10 全程算，只在最后出口截回 8 bit，单分量最大误差只有 0.500 LSB。',
+        title: 'DSP 用量优化',
+        desc: '±1、±j 旋转因子不用 DSP；前两级只有 +1 和 −j、前两级 0 DSP；32 点仅 136 颗（−57.5%），64 点仅 392 颗（−49.0%），0 BRAM。',
       },
       {
-        title: '每级除以 2 防溢出 + 96 帧验证',
-        desc: '每级蝶形加减后右移 1 位（输出对应 FFT(x)/N），配合最近偶数舍入消除直流偏置；含 +127/-128 极值的 96 帧向量全程饱和计数为 0。',
+        title: '精度优化',
+        desc: '入口低位补 10 个 0 扩至 18 位（Q10）直连 DSP48E2 18 bit B 口（0 额外 DSP）；中间全程 18 位不截回，仅在输出截回 8 位。',
+      },
+      {
+        title: '边界条件保护',
+        desc: '独立 valid 校验位随数据同步推进，防止空拍脏数据流出；每级右移 1 位（/2）+ 半偶舍入防溢出，sat_cnt = 0。',
       },
     ],
+    codeBlock: {
+      file: 'dsp_mult3.v & fft_radix2_core.v（18b 直连 + 校验位链）',
+      lang: 'verilog',
+      code: `// 16b 旋转因子符号扩展进 A 口，18b Q10 数据直连 B 口，3 拍流水
+wire signed [29:0] a_ext = {{14{a[15]}}, a};
+DSP48E2 #(.AREG(1), .BREG(1), .MREG(1), .PREG(1), .USE_MULT("MULTIPLY"))
+u_dsp (.CLK(clk), .A(a_ext), .B(b), .C(48'd0),
+       .ALUMODE(4'b0000), .OPMODE(9'b000000101), .P(p48));
+
+// 独立 valid 校验位延迟链（防空拍脏数据流出）
+reg [4*S+2:1] v_shift;
+always @(posedge clk) begin
+  if (rst) v_shift <= {(4*S+2){1'b0}};
+  else     v_shift <= {v_shift[4*S+1:1], in_valid};
+end`,
+    },
     formulaKey: 'eqFixedpoint',
     formulaFile: 'eq_fixedpoint.png',
     formulaLatex: String.raw`y_{\mathrm{out}}[k] = \mathrm{round}_{\mathrm{even}}\!\left(\frac{\mathrm{FFT}(x)[k]}{N}\right),\qquad \mathrm{DSP48E2}:\; A\,(16\mathrm{b}) \times B\,(18\mathrm{b}) \to P`,
     formulaText: 'y_out[k] = round_even(FFT(x)[k] / N), DSP48E2: A(16b) × B(18b) → P',
     notes: [
-      '沿着 5 级大胶囊讲清位宽流，突出两件事：8 bit 接口每级 1/2 防溢出、利用 DSP48E2 原生端口零成本提精度。',
+      '从三个维度讲优化并结合右侧代码：DSP 用量（±1/±j 与前两级 0 DSP）、精度（补零至 18 位直连 B 口仅末级截回 8 位）、边界条件（valid 校验位防脏数据 + 位移防溢出）。',
     ],
-    source: 'docs/architecture.md §6',
+    source: 'rtl/common/dsp_mult3.v · docs/architecture.md §6',
   },
   {
-    id: 'rtl-arch',
-    layout: 'fig-top-4col',
+    id: 'verify-acc',
+    layout: 'acc-verify-split',
     theme: 'paper',
     speaker: '成员 3',
-    section: '成员 3 · Verilog 硬件架构（H01–H05）',
-    title: '全并行展开、3 拍 DSP48E2 流水线与旁路对齐',
-    figureKey: 'fig3',
-    figureFile: 'fig3_fpga_hardware_schematic.png',
-    figureAlt: 'FPGA 全并行基-2 DIT FFT 硬件原理框图与 bfly2 流水线',
-    columns: [
-      { title: '1. 4 层模块拆分', desc: 'dsp_mult3 → bfly2 → core → top，不用 FFT IP 和 * 乘法' },
-      { title: '2. 3 层 generate for', desc: '自动展开 S 级×N/2 个蝶形，满载后每拍出 1 帧' },
-      { title: '3. 3 拍乘法与旁路', desc: 'DSP 开 A/B/M/PREG=1；前两级 0 DSP，±1/±j 补 3 拍对齐' },
-      { title: '4. 独立 v_shift 链', desc: '总延迟 L = 4S+2（22/26 拍），气泡期数据不停顿不丢帧' },
+    section: '精度验证',
+    title: '6 类测试集构造与双层定点精度验证',
+    datasets: [
+      { name: 'impulse0', label: '首点冲激 e0', desc: '检验幅值定标与各级蝶形连通性' },
+      { name: 'impulsel', label: '末点冲激 e(N-1)', desc: '覆盖最高频相位旋转与位倒序边界' },
+      { name: 'constant', label: '常数 100(1+1j)', desc: '检验直流分量累加与 /N 缩放精度' },
+      { name: 'toneq000', label: '1/4 频点单音', desc: '验证单频能量集中与虚实部符号' },
+      { name: 'random00', label: '均匀随机整数', desc: '覆盖一般随机输入下的统计量化误差' },
+      { name: 'extreme0', label: '满幅极值 +127/−128', desc: '压力测试最坏动态范围与防溢出能力', highlight: true },
     ],
-    notes: [
-      '顺着图 1 从上到下串讲 4 个实现要点：模块化层次、全并行吞吐、DSP 3 拍硬核流水与旁路对齐、独立 valid 链。',
+    metrics: [
+      { tag: 'MATLAB 定点模型比对', value: '0 误差', desc: '6 类 × 8 帧 × 2 点数 = 96 帧，xsim 4/4 全 PASS，100% 逐位一致' },
+      { tag: 'MATLAB 浮点比对', value: '0.500011 LSB', desc: '单分量最大误差逼近 0.5 LSB 理论下限，全程 sat_cnt = 0' },
     ],
-    source: 'rtl/common/ · rtl/fft/',
-  },
-  {
-    id: 'fpga-impl',
-    layout: 'top-3col-fig-bottom',
-    theme: 'white',
-    speaker: '成员 3',
-    section: '成员 3 · 硬件验证与实现（H05 / H06）',
-    title: '逐位仿真、250 MHz 时序收敛与器件部署',
-    figureKey: 'fig2',
-    figureFile: 'fig2_fpga_impl_verification.png',
-    figureAlt: 'DSP 节省、布局布线资源占用与 250 MHz 时序裕量',
-    columns: [
-      { title: '特殊角旁路省一半 DSP', desc: '32 点 136 颗（省 57.5%），64 点 392 颗，0 BRAM' },
-      { title: 'xcku5p 实测 250 MHz 通过', desc: 'WNS +0.181 / +0.100 ns，xsim 4 项仿真逐位 0 误差' },
-      { title: 'xcvu13p 单 SLR Pblock', desc: '同属 UltraScale+ -2-i，单 SLR 放得下 64 点，脚本已备齐' },
-    ],
-    notes: [
-      '顶部三句点明实现机理，底部满宽图 2 清晰展示资源与时序；评委追问 xcvu13p 时如实说明脚本与约束已齐备。',
-    ],
-    source: 'scripts/vivado/ · results/vivado_xcku5p_8b/',
-  },
-  {
-    id: 'code-m3',
-    layout: 'code-2col',
-    theme: 'paper',
-    speaker: '成员 3',
-    section: '成员 3 · 核心代码实现（H01–H04）',
-    title: 'Verilog 全并行展开与 3 拍 DSP48E2 实例化',
-    blocks: [
-      {
-        file: 'rtl/fft/fft_radix2_core.v',
-        lang: 'verilog',
-        code: `generate
-  for (gs = 0; gs < S; gs = gs + 1) begin : g_stage
-    localparam integer HALF = (1 << gs);
-    localparam integer MB   = (1 << (gs + 1));
-    for (gb = 0; gb < N/MB; gb = gb + 1) begin : g_blk
-      for (gj = 0; gj < HALF; gj = gj + 1) begin : g_bf
-        localparam [34:0] TW = (N == 32) ?
-            fft_tw32(gs, gj) : fft_tw64(gs, gj);
-        bfly2 #(
-          .SPEC(TW[34:32]), .WRE(TW[31:16]), .WIM(TW[15:0])
-        ) u_bf (
-          .clk(clk), .rst(rst), .en(1'b1),
-          .a_re(a_r), .a_im(a_i), .b_re(b_r), .b_im(b_i),
-          .u_re(stg_re[OP]), .u_im(stg_im[OP]),
-          .v_re(stg_re[OQ]), .v_im(stg_im[OQ])
-        );
-      end
-    end
-  end
-endgenerate`,
-      },
-      {
-        file: 'rtl/common/dsp_mult3.v',
-        lang: 'verilog',
-        code: `wire signed [29:0] a_ext = {{14{a[15]}}, a};
-DSP48E2 #(
-  .AREG(1), .BREG(1), .MREG(1), .PREG(1),
-  .CREG(0), .DREG(0), .OPMODEREG(0),
-  .USE_MULT("MULTIPLY")
-) u_dsp48e2 (
-  .CLK(clk), .CEA1(en), .CEA2(en), .CEB1(en),
-  .CEB2(en), .CEM(en), .CEP(en),
-  .RSTA(rst), .RSTB(rst), .RSTM(rst), .RSTP(rst),
-  .A(a_ext), .B(b), .C(48'd0),
-  .ALUMODE(4'b0000),
-  .OPMODE(9'b000000101), // P = A * B
-  .P(p48)
-);`,
-      },
-    ],
-    notes: ['展示 3 层 generate for 全并行展开与 DSP48E2 3 拍流水线硬核例化。'],
-    source: 'rtl/fft/fft_radix2_core.v · rtl/common/dsp_mult3.v',
-  },
-  {
-    id: 'code-tb',
-    layout: 'code-2col',
-    theme: 'white',
-    speaker: '成员 3',
-    section: '成员 3 · 硬件验证代码（H05）',
-    title: '96 帧定点测试向量构造与 Verilog 逐位比对',
-    blocks: [
-      {
-        file: 'matlab/+dspcma/+fixedpoint/gen_fft_vectors.m',
-        lang: 'matlab',
-        code: `rng(cfg.rng_seed, 'twister');
+    codeBlock: {
+      file: 'matlab/+dspcma/+fixedpoint/gen_fft_vectors.m',
+      lang: 'matlab',
+      code: `rng(cfg.rng_seed, 'twister');
 defs = {
-  'impulse0', '冲激 e0',       @() case_impulse(N, 1)
-  'impulsel', '末位冲激',      @() case_impulse(N, N)
+  'impulse0', '冲激 e0',        @() case_impulse(N, 1)
+  'impulsel', '末位冲激',       @() case_impulse(N, N)
   'constant', '常数 100(1+1j)', @() 100*(ones(N,1)+1j*ones(N,1))
-  'toneq000', '1/4 频点单音',  @() case_tone(N)
-  'random00', '均匀随机整数',  @() case_random(N, 2)
+  'toneq000', '1/4 频点单音',   @() case_tone(N)
+  'random00', '均匀随机整数',   @() case_random(N, 2)
   'extreme0', '极值 +127/-128', @() case_extreme(N)
 };
 for f = 1:8  % 6 场景 × 8 帧 × 2 点数 = 96 帧
     [Xexp(:, f), st] = dspcma.fixedpoint.fft_fixed_model(Xin(:, f), N);
 end
-write_frames(sprintf('fft%d_in_%s.mem', N, name), Xin, N);
+write_frames(sprintf('fft%d_in_%s.mem',  N, name), Xin,  N);
 write_frames(sprintf('fft%d_exp_%s.mem', N, name), Xexp, N);`,
-      },
-      {
-        file: 'rtl/tb/tb_fft32.v',
-        lang: 'verilog',
-        code: `function [511:0] pack_in(input integer base);
-  for (kk = 0; kk < N; kk = kk + 1) begin
-    pack_in[16*kk +: 8]     = vin[base + 2*kk];     // Re
-    pack_in[16*kk + 8 +: 8] = vin[base + 2*kk + 1]; // Im
-  end
-endfunction
-// 相位 A: 连续流 8 帧背靠背 + 相位 B: 随机空拍气泡 + 相位 C: 中途复位
+    },
+    notes: [
+      '介绍 6 类场景 × 8 帧共 96 帧测试集（含 extreme0 满幅极值），以及与 MATLAB 定点 0 误差逐位一致、与浮点最大误差 0.500011 LSB、sat_cnt = 0 的双层验证结果。',
+    ],
+    source: 'matlab/+dspcma/+fixedpoint/gen_fft_vectors.m',
+  },
+  {
+    id: 'verify-timing',
+    layout: 'timing-verify-split',
+    theme: 'white',
+    speaker: '成员 3',
+    section: '时序验证',
+    title: '250 MHz 时序验证、资源统计与时序优化',
+    figureKey: 'fig4',
+    figureFile: 'fig4_fpga_timing_res.png',
+    figureAlt: '250 MHz 时钟周期组成、时序裕量与布局布线资源消耗',
+    columns: [
+      { title: '250 MHz 实测 WNS 全正、0 违例', desc: 'OOC 布局布线 32 点 WNS +0.181 ns（261.85 MHz）、64 点 +0.100 ns（256.41 MHz），0 BRAM、0 Latch。' },
+      { title: '流水切分与单 SLR 约束优化', desc: 'DSP48E2 内部 3 拍硬核流水 + 第 4 拍独立加减舍入切短关键路径；xcvu13p 配单 SLR Pblock 避免跨片布线延迟。' },
+      { title: '三相位时序控制仿真全通过', desc: 'tb_fft32/64 覆盖连续流、随机空拍气泡与中途复位三相位，延迟恒定 22/26 拍、无丢帧乱序。' },
+    ],
+    codeBlock: {
+      file: 'rtl/tb/tb_fft32.v（三相位时序与逐位断言）',
+      lang: 'verilog',
+      code: `// 相位 A: 连续 8 帧背靠背 | 相位 B: 随机空拍气泡 | 相位 C: 中途复位
 read_file({vdir, "/fft32_in_",  n8, ".mem"}, 0);
 read_file({vdir, "/fft32_exp_", n8, ".mem"}, 1);
 for (f = 0; f < FRAMES; f = f + 1) begin
   @(negedge clk);
   din = pack_in(f * BYTES);
-  in_valid = 1;
+  in_valid = 1'b1;
 end
-if (out_valid && dout !== pack_exp(out_frames * BYTES)) errors = errors + 1;`,
-      },
+if (out_valid && dout !== pack_exp(out_frames * BYTES))
+  errors = errors + 1;  // xsim 4/4 全 PASS, errors == 0`,
+    },
+    notes: [
+      '结合左侧资源/时序双联图与右侧要点及 tb_fft32 代码，说明 250 MHz OOC 实现 WNS 全正零违例、关键路径切分与单 SLR 约束优化，以及连续流/气泡/中途复位三相位仿真结果。',
     ],
-    notes: ['展示 6 类场景（含 +127/-128 极值）96 帧向量生成与 Testbench 三相位逐位对照。'],
-    source: 'matlab/+dspcma/+fixedpoint/gen_fft_vectors.m · rtl/tb/tb_fft32.v',
+    source: 'rtl/tb/tb_fft32.v · results/vivado_xcku5p_8b/',
   },
   {
     id: 'summary',
     layout: 'summary-split',
     theme: 'dark',
     speaker: '成员 3',
-    section: '总结与复现 · B01–H06',
+    section: '总结与复现',
     title: '从 MATLAB 算法到 250 MHz 全并行硬件',
     pillars: [
       { tag: '基础任务 · 80%', title: 'MATLAB 算法与实测分析', desc: '并行 FFT · 1/4 周期旋转因子 · OLA/OLS · 2×2 频域 CMA · 5–65 抽头 DD-EVM 对比' },

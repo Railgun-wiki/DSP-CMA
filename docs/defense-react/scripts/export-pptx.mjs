@@ -63,20 +63,15 @@ function addRule(slide, x, y, w, h = 0.026, color = C.greenLine) {
 
 function addHeader(slide, item, pageNum, total) {
   const isDark = item.theme === 'dark';
-  slide.addText(item.section, {
-    x: 0.62, y: 0.36, w: 10.8, h: 0.28,
-    fontFace: FONT, fontSize: 13, bold: true,
-    color: isDark ? C.greenLight : C.green, margin: 0,
+  slide.addText(item.title, {
+    x: 0.62, y: 0.42, w: 10.90, h: 0.62,
+    fontFace: FONT, fontSize: 28, bold: true,
+    color: isDark ? C.white : C.ink, valign: 'middle', margin: 0,
   });
   slide.addText(`${pageNum} / ${total}`, {
-    x: 11.5, y: 0.36, w: 1.2, h: 0.28,
+    x: 11.60, y: 0.50, w: 1.12, h: 0.34,
     fontFace: FONT, fontSize: 12,
-    color: isDark ? C.darkMuted : C.muted, align: 'right', margin: 0,
-  });
-  slide.addText(item.title, {
-    x: 0.62, y: 0.66, w: 12.10, h: 0.56,
-    fontFace: FONT, fontSize: 28, bold: true,
-    color: isDark ? C.white : C.ink, margin: 0,
+    color: isDark ? C.darkMuted : C.muted, align: 'right', valign: 'middle', margin: 0,
   });
 }
 
@@ -103,6 +98,39 @@ function addFormulaBox(slide, eqMap, key, fallbackText, x, y, w, h) {
       align: 'center', valign: 'middle', margin: 0,
     });
   }
+}
+
+function addCodePanel(slide, b, bx, boxY, boxW, boxH, fontSize = 9.4) {
+  const hdrH = 0.34;
+  slide.addShape('roundRect', { x: bx, y: boxY, w: boxW, h: boxH, rectRadius: 0.08, fill: { color: 'FFFFFF' }, line: { color: 'D0D7DE', width: 1 } });
+  slide.addShape('rect', { x: bx, y: boxY, w: boxW, h: hdrH, fill: { color: 'F6F8FA' }, line: { color: 'D0D7DE', width: 0.5 } });
+  slide.addText(b.file, { x: bx + 0.14, y: boxY + 0.05, w: boxW - 1.25, h: 0.24, fontFace: 'DejaVu Sans Mono', fontSize: 9.5, bold: true, color: '1F2328', margin: 0 });
+  slide.addText(b.lang.toUpperCase(), { x: bx + boxW - 1.05, y: boxY + 0.05, w: 0.92, h: 0.24, fontFace: 'DejaVu Sans Mono', fontSize: 8.8, bold: true, color: '57606A', align: 'right', margin: 0 });
+
+  const lines = tokenizeCode(b.code, b.lang);
+  const runs = [];
+  lines.forEach((toks, lineIdx) => {
+    runs.push({ text: String(lineIdx + 1).padStart(2, ' ') + '  ', options: { fontFace: 'DejaVu Sans Mono', fontSize, color: '8C959F' } });
+    toks.forEach((t) => {
+      runs.push({
+        text: t.text,
+        options: {
+          fontFace: 'DejaVu Sans Mono',
+          fontSize,
+          color: TOKEN_COLORS[t.type] || '1F2328',
+          bold: t.type === 'kw',
+          italic: t.type === 'cmt',
+        },
+      });
+    });
+    if (lineIdx < lines.length - 1) {
+      runs.push({ text: '\n', options: { fontFace: 'DejaVu Sans Mono', fontSize } });
+    }
+  });
+  slide.addText(runs, {
+    x: bx + 0.12, y: boxY + hdrH + 0.08, w: boxW - 0.24, h: boxH - hdrH - 0.14,
+    valign: 'top', lineSpacingMultiple: 1.18, margin: 0,
+  });
 }
 
 async function addFigure(slide, file, x, y, w, h) {
@@ -283,29 +311,97 @@ async function main() {
       continue;
     }
 
-    // P8: 5-STAGE LARGE BITWIDTH PIPELINE + 2 COLUMNS + FORMULA
-    if (item.layout === 'bitwidth-arch') {
+    // OPT-WITH-CODE: 5-STAGE PIPELINE + LEFT 3 POINTS + RIGHT CODE + FORMULA
+    if (item.layout === 'opt-with-code') {
       const bW = 2.22, bGap = 0.25;
       item.stages.forEach((st, i) => {
         const bx = 0.62 + i * (bW + bGap);
-        slide.addShape('roundRect', { x: bx, y: 1.54, w: bW, h: 1.54, rectRadius: 0.14, fill: { color: C.greenWash }, line: { color: C.greenLine, width: 0.8 } });
-        slide.addText(st.tag, { x: bx + 0.16, y: 1.68, w: bW - 0.32, h: 0.26, fontFace: FONT, fontSize: 12, bold: true, color: C.muted, margin: 0 });
-        slide.addText(st.bits, { x: bx + 0.16, y: 1.98, w: bW - 0.32, h: 0.44, fontFace: FONT, fontSize: 18, bold: true, color: C.green, margin: 0 });
-        slide.addText(st.detail, { x: bx + 0.16, y: 2.48, w: bW - 0.32, h: 0.44, fontFace: FONT, fontSize: 13, color: C.ink80, margin: 0 });
+        slide.addShape('roundRect', { x: bx, y: 1.18, w: bW, h: 1.24, rectRadius: 0.12, fill: { color: C.greenWash }, line: { color: C.greenLine, width: 0.8 } });
+        slide.addText(st.tag, { x: bx + 0.14, y: 1.26, w: bW - 0.28, h: 0.22, fontFace: FONT, fontSize: 11.5, bold: true, color: C.muted, margin: 0 });
+        slide.addText(st.bits, { x: bx + 0.14, y: 1.50, w: bW - 0.28, h: 0.36, fontFace: FONT, fontSize: 16.5, bold: true, color: C.green, margin: 0 });
+        slide.addText(st.detail, { x: bx + 0.14, y: 1.92, w: bW - 0.28, h: 0.36, fontFace: FONT, fontSize: 12.2, color: C.ink80, margin: 0 });
         if (i < 4) {
-          slide.addText('→', { x: bx + bW + 0.01, y: 2.12, w: 0.24, h: 0.34, fontFace: FONT, fontSize: 16, bold: true, color: C.green, align: 'center', margin: 0 });
+          slide.addText('→', { x: bx + bW + 0.01, y: 1.62, w: 0.24, h: 0.30, fontFace: FONT, fontSize: 15, bold: true, color: C.green, align: 'center', margin: 0 });
         }
       });
 
-      const colW = 5.84, gap = 0.42;
+      const slotH = 1.12;
       item.columns.forEach((c, i) => {
-        const cx = 0.62 + i * (colW + gap);
-        addRule(slide, cx, 3.52, colW, 0.028, C.greenLine);
-        slide.addText(c.title, { x: cx, y: 3.68, w: colW, h: 0.38, fontFace: FONT, fontSize: 17, bold: true, color: C.green, margin: 0 });
-        slide.addText(c.desc, { x: cx, y: 4.12, w: colW, h: 1.12, fontFace: FONT, fontSize: 14.5, color: C.ink80, lineSpacingMultiple: 1.38, margin: 0 });
+        const cy = 2.60 + i * slotH;
+        addRule(slide, 0.62, cy, 5.82, 0.024, C.greenLine);
+        slide.addText(c.title, { x: 0.62, y: cy + 0.08, w: 5.82, h: 0.30, fontFace: FONT, fontSize: 15, bold: true, color: C.green, margin: 0 });
+        slide.addText(c.desc, { x: 0.62, y: cy + 0.40, w: 5.82, h: 0.66, fontFace: FONT, fontSize: 12.6, color: C.ink80, lineSpacingMultiple: 1.25, margin: 0 });
       });
 
-      addFormulaBox(slide, eqMap, item.id, item.formulaText, 0.62, 5.74, 12.10, 1.04);
+      addCodePanel(slide, item.codeBlock, 6.70, 2.60, 6.02, 3.36, 9.0);
+      addFormulaBox(slide, eqMap, item.id, item.formulaText, 0.62, 6.12, 12.10, 0.90);
+      continue;
+    }
+
+    // FIG-CODE-LEFT + LIST-RIGHT (Slide 10: Structure)
+    if (item.layout === 'fig-code-left-list-right') {
+      await addFigure(slide, item.figureFile, 0.56, 1.16, 7.35, 3.68);
+      addCodePanel(slide, item.codeBlock, 0.56, 4.94, 7.35, 2.18, 8.8);
+      const rx = 8.18, rw = 4.55;
+      const count = item.columns.length;
+      const slotH = 5.92 / count;
+      item.columns.forEach((col, i) => {
+        const cy = 1.20 + i * slotH;
+        addRule(slide, rx, cy, rw, 0.026, C.greenLine);
+        slide.addText(col.title, { x: rx, y: cy + 0.10, w: rw, h: 0.32, fontFace: FONT, fontSize: 15.2, bold: true, color: C.green, margin: 0 });
+        slide.addText(col.desc, { x: rx, y: cy + 0.46, w: rw, h: slotH - 0.52, fontFace: FONT, fontSize: 13.0, color: C.ink80, lineSpacingMultiple: 1.26, margin: 0 });
+      });
+      continue;
+    }
+
+    // ACC-VERIFY-SPLIT: Left three-line table + 2 metrics, Right code
+    if (item.layout === 'acc-verify-split') {
+      const tx = 0.62, ty = 1.24, tw = 5.82;
+      addRule(slide, tx, ty, tw, 0.030, C.ink);
+      slide.addText('向量名', { x: tx + 0.04, y: ty + 0.07, w: 1.14, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, margin: 0 });
+      slide.addText('激励场景', { x: tx + 1.22, y: ty + 0.07, w: 1.78, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, margin: 0 });
+      slide.addText('验证目标', { x: tx + 3.04, y: ty + 0.07, w: 2.74, h: 0.26, fontFace: FONT, fontSize: 11.2, bold: true, color: C.muted, margin: 0 });
+      addRule(slide, tx, ty + 0.37, tw, 0.016, C.ink);
+
+      const trH = 0.55;
+      item.datasets.forEach((d, i) => {
+        const ry = ty + 0.40 + i * trH;
+        if (d.highlight) {
+          slide.addShape('rect', { x: tx, y: ry, w: tw, h: trH, fill: { color: C.greenWash }, line: { color: C.greenWash, width: 0 } });
+        }
+        if (i > 0) addRule(slide, tx, ry, tw, 0.012, C.line);
+        slide.addText(d.name, { x: tx + 0.04, y: ry + 0.12, w: 1.14, h: 0.28, fontFace: 'DejaVu Sans Mono', fontSize: 10.6, bold: true, color: C.greenDeep, margin: 0 });
+        slide.addText(d.label, { x: tx + 1.22, y: ry + 0.12, w: 1.78, h: 0.28, fontFace: FONT, fontSize: 11.8, bold: true, color: C.ink, margin: 0 });
+        slide.addText(d.desc, { x: tx + 3.04, y: ry + 0.12, w: 2.74, h: 0.32, fontFace: FONT, fontSize: 11.4, color: C.ink80, margin: 0 });
+      });
+      addRule(slide, tx, ty + 0.40 + item.datasets.length * trH, tw, 0.030, C.ink);
+
+      const mW = 2.82, mY = 5.18, mH = 1.84;
+      item.metrics.forEach((m, i) => {
+        const mx = 0.62 + i * (mW + 0.18);
+        slide.addShape('roundRect', { x: mx, y: mY, w: mW, h: mH, rectRadius: 0.12, fill: { color: C.greenWash }, line: { color: C.greenWash, width: 0 } });
+        slide.addShape('rect', { x: mx, y: mY, w: 0.08, h: mH, fill: { color: C.green }, line: { color: C.green, width: 0 } });
+        slide.addText(m.tag, { x: mx + 0.20, y: mY + 0.14, w: mW - 0.30, h: 0.24, fontFace: FONT, fontSize: 11.5, bold: true, color: C.muted, margin: 0 });
+        slide.addText(m.value, { x: mx + 0.20, y: mY + 0.44, w: mW - 0.30, h: 0.46, fontFace: FONT, fontSize: 22, bold: true, color: C.green, margin: 0 });
+        slide.addText(m.desc, { x: mx + 0.20, y: mY + 0.96, w: mW - 0.30, h: 0.78, fontFace: FONT, fontSize: 12.0, color: C.ink80, lineSpacingMultiple: 1.25, margin: 0 });
+      });
+
+      addCodePanel(slide, item.codeBlock, 6.70, 1.22, 6.02, 5.80, 9.6);
+      continue;
+    }
+
+    // TIMING-VERIFY-SPLIT: Left dual figure + Right 3 points + code
+    if (item.layout === 'timing-verify-split') {
+      await addFigure(slide, item.figureFile, 0.56, 1.18, 6.84, 5.88);
+      const rx = 7.66, rw = 5.08;
+      const slotH = 1.04;
+      item.columns.forEach((c, i) => {
+        const cy = 1.20 + i * slotH;
+        addRule(slide, rx, cy, rw, 0.024, C.greenLine);
+        slide.addText(c.title, { x: rx, y: cy + 0.06, w: rw, h: 0.28, fontFace: FONT, fontSize: 14.2, bold: true, color: C.green, margin: 0 });
+        slide.addText(c.desc, { x: rx, y: cy + 0.36, w: rw, h: 0.62, fontFace: FONT, fontSize: 12.2, color: C.ink80, lineSpacingMultiple: 1.24, margin: 0 });
+      });
+      addCodePanel(slide, item.codeBlock, rx, 4.42, rw, 2.64, 8.4);
       continue;
     }
 

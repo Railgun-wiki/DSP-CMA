@@ -69,7 +69,7 @@ function App() {
       <h2>汇报目录（共 {slides.length} 页）</h2>
       <ol>{slides.map((item, index) => <li key={item.id}>
         <button aria-current={index === page ? 'page' : undefined} onClick={() => go(index)}>
-          {item.title}（{item.speaker}）
+          {item.title}
         </button>
       </li>)}</ol>
     </aside>}
@@ -86,7 +86,7 @@ function App() {
         <section key={item.id} aria-labelledby={'title-' + item.id}
           className={['slide', item.theme ?? 'white', item.cover ? 'cover' : '', index === page ? 'visible' : ''].join(' ')}>
           <div className="slide-inner">
-            <div className="kicker">{item.section}</div>
+            {item.cover && <div className="kicker">{item.section}</div>}
             <h1 id={'title-' + item.id}>{item.title}</h1>
             <div className="slide-content">{item.body}</div>
           </div>
