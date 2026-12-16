@@ -95,6 +95,53 @@ export const slidesData = [
     source: 'matlab/+dspcma/+equalizer/cma_freq_run.m',
   },
   {
+    id: 'code-m1',
+    layout: 'code-2col',
+    theme: 'paper',
+    speaker: '成员 1',
+    section: '成员 1 · 核心代码实现（B01 / B05）',
+    title: '自编按级并行 FFT 与 2×2 频域 CMA 核心代码',
+    blocks: [
+      {
+        file: 'matlab/+dspcma/+fft/my_fft.m',
+        lang: 'matlab',
+        code: `y = x(bit_reverse_index(n) + 1);
+stages = log2(n);
+for s = 0:stages-1
+    half = 2^s;
+    M = 2 * half;
+    W = dspcma.fft.twiddle_table(M);
+    for j = 1:half
+        w = W(j);
+        idx_top = j:M:n;
+        idx_bot = idx_top + half;
+        t = w .* y(idx_bot);
+        y(idx_bot) = y(idx_top) - t;
+        y(idx_top) = y(idx_top) + t;
+    end
+end`,
+      },
+      {
+        file: 'matlab/+dspcma/+equalizer/cma_freq_run.m',
+        lang: 'matlab',
+        code: `X = dspcma.fft.my_fft([xs; zeros(N_fft-seg_len-hist_len, 1); hist_x]);
+Y = dspcma.fft.my_fft([ys; zeros(N_fft-seg_len-hist_len, 1); hist_y]);
+Zx = dspcma.fft.my_ifft(Hxx .* X + Hxy .* Y);
+zx_seg = Zx(1:seg_len);
+ex = Rx - abs(zx_seg).^2;
+ax = step .* ex .* zx_seg;
+Ax = dspcma.fft.my_fft([ax; zeros(N_fft - seg_len, 1)]);
+Gxx = dspcma.fft.my_ifft(Ax .* conj(X));
+accxx = accxx + Gxx(1:tap_len);  % 时域截断约束
+if seg_in_clk == par_num
+    hxx = hxx + accxx / par_num;
+end`,
+      },
+    ],
+    notes: ['展示零内置 FFT 的核心按级蝶形与 OLS 频域 CMA 梯度截断约束代码。'],
+    source: 'matlab/+dspcma/+fft/ · +equalizer/',
+  },
+  {
     id: 'constellation',
     layout: 'fig-top-diag',
     theme: 'paper',
@@ -162,6 +209,51 @@ export const slidesData = [
     source: 'docs/report.md §6',
   },
   {
+    id: 'code-m2',
+    layout: 'code-2col',
+    theme: 'white',
+    speaker: '成员 2',
+    section: '成员 2 · 核心代码实现（B04 / B05）',
+    title: 'OLS 重叠保留卷积与独立校准 DD-EVM 评估',
+    blocks: [
+      {
+        file: 'matlab/+dspcma/+convolution/ols_conv.m',
+        lang: 'matlab',
+        code: `H = dspcma.fft.my_fft([h; zeros(N - L, 1)]);
+x_ext = [x; zeros(L - 1, 1)];
+hist = zeros(L - 1, 1);
+while n0 <= numel(x_ext)
+    cur = x_ext(n0:min(n0 + B - 1, end));
+    buf = [hist; cur; zeros(N - L + 1 - numel(cur), 1)];
+    Y = dspcma.fft.my_ifft(H .* dspcma.fft.my_fft(buf));
+    keep = min(B, Ly - n0 + 1);
+    y(n0:n0 + keep - 1) = Y(L:L + keep - 1);
+    tail = x_ext(max(1, n0 + numel(cur) - L + 1):end);
+    hist = [zeros(L - 1 - numel(tail), 1); tail];
+    n0 = n0 + B;
+end`,
+      },
+      {
+        file: 'matlab/+dspcma/+metrics/dd_evm.m',
+        lang: 'matlab',
+        code: `% 施加独立校准段冻结的标量相位与增益
+s = z * exp(-1j * cal.phase) / cal.gain;
+% 4QAM 硬判决参考点
+[r, bits] = dspcma.metrics.demod_4qam(s);
+% RMS EVM 计算与 dB 转换
+res.evmm = dspcma.metrics.evm_rms(s, r);
+res.evm_pct = 100 * res.evmm;
+if res.evmm == 0
+    res.evm_db = -Inf;
+else
+    res.evm_db = 20 * log10(res.evmm);
+end`,
+      },
+    ],
+    notes: ['展示 OLS 历史拼接与无先验符号时的独立校准 DD-EVM 实现。'],
+    source: 'matlab/+dspcma/+convolution/ · +metrics/',
+  },
+  {
     id: 'fixedpoint',
     layout: 'bitwidth-arch',
     theme: 'white',
@@ -206,7 +298,7 @@ export const slidesData = [
     figureAlt: 'FPGA 全并行基-2 DIT FFT 硬件原理框图与 bfly2 流水线',
     columns: [
       { title: '1. 四层模块化', desc: 'dsp_mult3 → bfly2 → core → top，不用 FFT IP 与 * 乘法' },
-      { title: '2. 全并行吞吐', desc: '每级展开 N/2 蝶形，流水满载每拍一帧' },
+      { title: '2. 全并行自动展开', desc: '3 层 generate for 展开 S 级×N/2 蝶形，满载每拍一帧' },
       { title: '3. 3 拍流水对齐', desc: 'DSP 内部 3 级寄存，前两级 0 DSP，±1/±j 旁路补 3 拍' },
       { title: '4. 独立 valid 链', desc: 'L = 4S+2（22/26 拍），数据自由运行防丢帧' },
     ],
@@ -234,6 +326,109 @@ export const slidesData = [
       '顶部三句点明实现机理，底部满宽图 2 清晰展示资源与时序；评委追问 xcvu13p 时如实说明脚本与约束已齐备。',
     ],
     source: 'scripts/vivado/ · results/vivado_xcku5p_8b/',
+  },
+  {
+    id: 'code-m3',
+    layout: 'code-2col',
+    theme: 'paper',
+    speaker: '成员 3',
+    section: '成员 3 · 核心代码实现（H01–H04）',
+    title: 'Verilog 全并行展开与 3 拍 DSP48E2 实例化',
+    blocks: [
+      {
+        file: 'rtl/fft/fft_radix2_core.v',
+        lang: 'verilog',
+        code: `generate
+  for (gs = 0; gs < S; gs = gs + 1) begin : g_stage
+    localparam integer HALF = (1 << gs);
+    localparam integer MB   = (1 << (gs + 1));
+    for (gb = 0; gb < N/MB; gb = gb + 1) begin : g_blk
+      for (gj = 0; gj < HALF; gj = gj + 1) begin : g_bf
+        localparam [34:0] TW = (N == 32) ?
+            fft_tw32(gs, gj) : fft_tw64(gs, gj);
+        bfly2 #(
+          .SPEC(TW[34:32]), .WRE(TW[31:16]), .WIM(TW[15:0])
+        ) u_bf (
+          .clk(clk), .rst(rst), .en(1'b1),
+          .a_re(a_r), .a_im(a_i), .b_re(b_r), .b_im(b_i),
+          .u_re(stg_re[OP]), .u_im(stg_im[OP]),
+          .v_re(stg_re[OQ]), .v_im(stg_im[OQ])
+        );
+      end
+    end
+  end
+endgenerate`,
+      },
+      {
+        file: 'rtl/common/dsp_mult3.v',
+        lang: 'verilog',
+        code: `wire signed [29:0] a_ext = {{14{a[15]}}, a};
+DSP48E2 #(
+  .AREG(1), .BREG(1), .MREG(1), .PREG(1),
+  .CREG(0), .DREG(0), .OPMODEREG(0),
+  .USE_MULT("MULTIPLY")
+) u_dsp48e2 (
+  .CLK(clk), .CEA1(en), .CEA2(en), .CEB1(en),
+  .CEB2(en), .CEM(en), .CEP(en),
+  .RSTA(rst), .RSTB(rst), .RSTM(rst), .RSTP(rst),
+  .A(a_ext), .B(b), .C(48'd0),
+  .ALUMODE(4'b0000),
+  .OPMODE(9'b000000101), // P = A * B
+  .P(p48)
+);`,
+      },
+    ],
+    notes: ['展示 3 层 generate for 全并行展开与 DSP48E2 3 拍流水线硬核例化。'],
+    source: 'rtl/fft/fft_radix2_core.v · rtl/common/dsp_mult3.v',
+  },
+  {
+    id: 'code-tb',
+    layout: 'code-2col',
+    theme: 'white',
+    speaker: '成员 3',
+    section: '成员 3 · 硬件验证代码（H05）',
+    title: '96 帧定点测试向量构造与 Verilog 逐位比对',
+    blocks: [
+      {
+        file: 'matlab/+dspcma/+fixedpoint/gen_fft_vectors.m',
+        lang: 'matlab',
+        code: `rng(cfg.rng_seed, 'twister');
+defs = {
+  'impulse0', '冲激 e0',       @() case_impulse(N, 1)
+  'impulsel', '末位冲激',      @() case_impulse(N, N)
+  'constant', '常数 100(1+1j)', @() 100*(ones(N,1)+1j*ones(N,1))
+  'toneq000', '1/4 频点单音',  @() case_tone(N)
+  'random00', '均匀随机整数',  @() case_random(N, 2)
+  'extreme0', '极值 +127/-128', @() case_extreme(N)
+};
+for f = 1:8  % 6 场景 × 8 帧 × 2 点数 = 96 帧
+    [Xexp(:, f), st] = dspcma.fixedpoint.fft_fixed_model(Xin(:, f), N);
+end
+write_frames(sprintf('fft%d_in_%s.mem', N, name), Xin, N);
+write_frames(sprintf('fft%d_exp_%s.mem', N, name), Xexp, N);`,
+      },
+      {
+        file: 'rtl/tb/tb_fft32.v',
+        lang: 'verilog',
+        code: `function [511:0] pack_in(input integer base);
+  for (kk = 0; kk < N; kk = kk + 1) begin
+    pack_in[16*kk +: 8]     = vin[base + 2*kk];     // Re
+    pack_in[16*kk + 8 +: 8] = vin[base + 2*kk + 1]; // Im
+  end
+endfunction
+// 相位 A: 连续流 8 帧背靠背 + 相位 B: 随机空拍气泡 + 相位 C: 中途复位
+read_file({vdir, "/fft32_in_",  n8, ".mem"}, 0);
+read_file({vdir, "/fft32_exp_", n8, ".mem"}, 1);
+for (f = 0; f < FRAMES; f = f + 1) begin
+  @(negedge clk);
+  din = pack_in(f * BYTES);
+  in_valid = 1;
+end
+if (out_valid && dout !== pack_exp(out_frames * BYTES)) errors = errors + 1;`,
+      },
+    ],
+    notes: ['展示 6 类场景（含 +127/-128 极值）96 帧向量生成与 Testbench 三相位逐位对照。'],
+    source: 'matlab/+dspcma/+fixedpoint/gen_fft_vectors.m · rtl/tb/tb_fft32.v',
   },
   {
     id: 'summary',

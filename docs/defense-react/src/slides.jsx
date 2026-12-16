@@ -1,5 +1,6 @@
 import React from 'react';
 import { slidesData } from './slides-data.js';
+import { tokenizeCode } from './code-highlight.js';
 
 const mediaRoot = import.meta.env.BASE_URL + 'media/';
 const mediaSrc = (key, file) => window.defenseMedia?.[key] ?? mediaRoot + file;
@@ -196,6 +197,36 @@ function renderBody(item) {
     </>;
   }
 
+  if (item.layout === 'code-2col') {
+    return <>
+      <div className="code-grid-2">
+        {item.blocks.map((b) => {
+          const lines = tokenizeCode(b.code, b.lang);
+          return (
+            <div key={b.file} className="code-panel">
+              <div className="code-header">
+                <span className="code-file">{b.file}</span>
+                <span className="code-lang">{b.lang.toUpperCase()}</span>
+              </div>
+              <pre className="code-body">
+                {lines.map((toks, idx) => (
+                  <div key={idx} className="code-line">
+                    <span className="ln">{idx + 1}</span>
+                    <span className="lc">
+                      {toks.map((t, j) => (
+                        <span key={j} className={'tok-' + t.type}>{t.text}</span>
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </pre>
+            </div>
+          );
+        })}
+      </div>
+    </>;
+  }
+
   if (item.layout === 'summary-split') {
     return <>
       <div className="summary-grid">
@@ -222,7 +253,7 @@ function renderBody(item) {
       </div>
       <div className="thank-you">
         <strong>{item.closing}</strong>
-        <span>DSP-CMA · 11 页答辩演示</span>
+        <span>DSP-CMA · {slidesData.length} 页答辩演示</span>
       </div>
     </>;
   }

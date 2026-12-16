@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PptxGenJS from 'pptxgenjs';
 import { slidesData } from '../src/slides-data.js';
+import { tokenizeCode, TOKEN_COLORS } from '../src/code-highlight.js';
 import { buildEquations } from './build-equations.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -334,6 +335,41 @@ async function main() {
       continue;
     }
 
+    // CODE-2COL: LSP-STYLE SYNTAX HIGHLIGHTED CODE PANELS
+    if (item.layout === 'code-2col') {
+      const boxW = 5.90, gap = 0.30, boxY = 1.36, boxH = 5.74;
+      item.blocks.forEach((b, i) => {
+        const bx = 0.62 + i * (boxW + gap);
+        slide.addShape('roundRect', { x: bx, y: boxY, w: boxW, h: boxH, rectRadius: 0.10, fill: { color: 'FFFFFF' }, line: { color: 'D0D7DE', width: 1 } });
+        slide.addShape('rect', { x: bx, y: boxY, w: boxW, h: 0.42, fill: { color: 'F6F8FA' }, line: { color: 'D0D7DE', width: 0.5 } });
+        slide.addText(b.file, { x: bx + 0.16, y: boxY + 0.08, w: 4.50, h: 0.26, fontFace: 'DejaVu Sans Mono', fontSize: 10.5, bold: true, color: '1F2328', margin: 0 });
+        slide.addText(b.lang.toUpperCase(), { x: bx + boxW - 1.15, y: boxY + 0.08, w: 1.00, h: 0.26, fontFace: 'DejaVu Sans Mono', fontSize: 9.5, bold: true, color: '57606A', align: 'right', margin: 0 });
+
+        const lines = tokenizeCode(b.code, b.lang);
+        const runs = [];
+        lines.forEach((toks, lineIdx) => {
+          runs.push({ text: String(lineIdx + 1).padStart(2, ' ') + '  ', options: { fontFace: 'DejaVu Sans Mono', fontSize: 10.2, color: '8C959F' } });
+          toks.forEach((t) => {
+            runs.push({
+              text: t.text,
+              options: {
+                fontFace: 'DejaVu Sans Mono',
+                fontSize: 10.2,
+                color: TOKEN_COLORS[t.type] || '1F2328',
+                bold: t.type === 'kw',
+                italic: t.type === 'cmt',
+              },
+            });
+          });
+          if (lineIdx < lines.length - 1) {
+            runs.push({ text: '\n', options: { fontFace: 'DejaVu Sans Mono', fontSize: 10.2 } });
+          }
+        });
+        slide.addText(runs, { x: bx + 0.16, y: boxY + 0.52, w: boxW - 0.32, h: boxH - 0.64, valign: 'top', lineSpacingMultiple: 1.24, margin: 0 });
+      });
+      continue;
+    }
+
     // P11: ASYMMETRIC SUMMARY
     if (item.layout === 'summary-split') {
       item.pillars.forEach((p, i) => {
@@ -355,7 +391,7 @@ async function main() {
 
       addRule(slide, 0.62, 6.24, 12.10, 0.016, C.darkLine);
       slide.addText(item.closing, { x: 0.62, y: 6.40, w: 8.2, h: 0.44, fontFace: FONT, fontSize: 20, bold: true, color: C.greenLight, margin: 0 });
-      slide.addText('DSP-CMA · 11 页答辩演示文稿', { x: 8.9, y: 6.48, w: 3.82, h: 0.32, fontFace: FONT, fontSize: 13, color: C.darkMuted, align: 'right', margin: 0 });
+      slide.addText(`DSP-CMA · ${slidesData.length} 页答辩演示文稿`, { x: 8.9, y: 6.48, w: 3.82, h: 0.32, fontFace: FONT, fontSize: 13, color: C.darkMuted, align: 'right', margin: 0 });
     }
   }
 
