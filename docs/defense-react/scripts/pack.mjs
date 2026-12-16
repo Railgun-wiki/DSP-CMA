@@ -18,6 +18,7 @@ const figureFiles = {
   figP67: 'media/fig_p6_p7_evm_tapsweep.png',
   fig1: 'media/fig1_fft_pipeline_arch.png',
   fig2: 'media/fig2_fpga_impl_verification.png',
+  fig3: 'media/fig3_fpga_hardware_schematic.png',
   eqDdEvm: 'media/eq_dd-evm.png',
   eqFixedpoint: 'media/eq_fixedpoint.png',
 };

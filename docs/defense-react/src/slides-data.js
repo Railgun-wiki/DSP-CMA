@@ -201,9 +201,9 @@ export const slidesData = [
     speaker: '成员 3',
     section: '成员 3 · Verilog 硬件架构（H01–H05）',
     title: '模块化、全并行展开与 3 拍 DSP48E2 流水线',
-    figureKey: 'fig1',
-    figureFile: 'fig1_fft_pipeline_arch.png',
-    figureAlt: '全并行 FFT 流水线架构与单级蝶形 4 拍内部对齐路径',
+    figureKey: 'fig3',
+    figureFile: 'fig3_fpga_hardware_schematic.png',
+    figureAlt: 'FPGA 全并行基-2 DIT FFT 硬件原理框图与 bfly2 流水线',
     columns: [
       { title: '1. 四层模块化', desc: 'dsp_mult3 → bfly2 → core → top，不用 FFT IP 与 * 乘法' },
       { title: '2. 全并行吞吐', desc: '每级展开 N/2 蝶形，流水满载每拍一帧' },
